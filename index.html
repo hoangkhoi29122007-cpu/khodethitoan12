@@ -315,7 +315,9 @@
       locDeThi();
     }
 
-    // 2. Lấy dữ liệu từ Supabase
+   // 2. Lấy dữ liệu từ Supabase
+    let kienThucSGK = "";
+
     async function taiKhoDe() {
       const { data, error } = await db
         .from("de_thi")
@@ -331,8 +333,13 @@
       tatCaDe = data || [];
       document.getElementById("tong-so-de").innerText = tatCaDe.length;
       locDeThi();
-    }
 
+      // Tải ngầm kiến thức SGK đã nạp để trợ lý AI tư vấn chuẩn chương trình
+      const { data: sgkData } = await db.from("kien_thuc_sgk").select("ten_sach, noi_dung_tom_tat");
+      if (sgkData && sgkData.length > 0) {
+        kienThucSGK = sgkData.map(s => `=== ${s.ten_sach} ===\n${s.noi_dung_tom_tat}`).join("\n\n");
+      }
+    }
     // 3. Lọc và hiển thị thẻ đề thi
     function locDeThi() {
       const tuKhoa = document.getElementById("search-input").value.toLowerCase().trim();
@@ -488,7 +495,7 @@
         const res = await fetch("/api/goi-y", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query: input, danhSachDe: danhSachRutGon })
+         body: JSON.stringify({ query, danhSachDe: duLieuGuiAI, kienThucSGK })
         });
 
         const data = await res.json();
