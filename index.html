@@ -469,61 +469,80 @@
         blobPdfHienTai = "";
       }
     }
-
-    // 5. Gọi Trợ lý AI tìm đề
+// 5. Gọi Trợ lý AI tìm đề
     async function hoiAI() {
-      const input = document.getElementById("ai-input").value.trim();
-      if (!input) return;
-
+      const input = document.getElementById("ai-input");
       const btn = document.getElementById("btn-hoi-ai");
       const box = document.getElementById("ai-ket-qua");
+      const query = input.value.trim();
+
+      if (!query) {
+        input.focus();
+        return;
+      }
+
       btn.disabled = true;
-      btn.innerText = "Đang phân tích...";
+      btn.innerText = "⏳ Đang tìm...";
       box.classList.remove("hidden");
-      box.innerHTML = `<p class="text-sm text-slate-500">🤖 AI đang rà soát kho đề phù hợp nhất với yêu cầu của bạn...</p>`;
+      box.innerHTML = `<p class="text-sm text-[#5B7382]">🤖 Robot đang đối chiếu chương trình SGK và lọc đề phù hợp nhất cho bạn...</p>`;
 
       try {
-        const danhSachRutGon = tatCaDe.map(d => ({
-          id: d.id,
-          ten_de: d.ten_de,
-          danh_muc: DANH_MUC_MAP[d.danh_muc] || d.danh_muc,
-          chuyen_de: d.chuyen_de,
-          muc_do: d.muc_do,
-          tom_tat: d.tom_tat
+        const duLieuGuiAI = tatCaDe.map(de => ({
+          id: de.id,
+          ten_de: de.ten_de,
+          danh_muc: de.danh_muc,
+          chuyen_de: de.chuyen_de,
+          muc_do: de.muc_do,
+          tom_tat: de.tom_tat
         }));
 
         const res = await fetch("/api/goi-y", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-         body: JSON.stringify({ query, danhSachDe: duLieuGuiAI, kienThucSGK })
+          body: JSON.stringify({
+            query,
+            danhSachDe: duLieuGuiAI,
+            kienThucSGK: typeof kienThucSGK !== "undefined" ? kienThucSGK : ""
+          })
         });
 
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Lỗi kết nối AI");
+        if (!res.ok || data.error) {
+          throw new Error(data.error || `Lỗi máy chủ (${res.status})`);
+        }
 
-        const deGoiY = tatCaDe.filter(d => (data.ids || []).includes(d.id));
-        const nutDeHTML = deGoiY.map(de => `
-          <button
-            onclick='moModal(${JSON.stringify(de).replace(/'/g, "'")})'
-            class="text-left w-full p-2.5 rounded-lg border border-blue-200 bg-blue-50/70 hover:bg-blue-100 transition flex items-center justify-between gap-2 cursor-pointer"
-          >
-            <span class="text-sm font-semibold text-blue-900">📄 ${de.ten_de} <span class="text-xs font-normal text-blue-700">(${de.muc_do})</span></span>
-            <span class="text-xs bg-blue-600 text-white px-2.5 py-1 rounded shrink-0">Mở đề</span>
-          </button>
-        `).join("");
+        const deGoiY = (data.ids || [])
+          .map(id => tatCaDe.find(d => String(d.id) === String(id)))
+          .filter(Boolean);
+
+        const listHTML = deGoiY.length > 0
+          ? `<div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              ${deGoiY.map(de => `
+                <button
+                  onclick='moModal(${JSON.stringify(de).replace(/'/g, "'")})'
+                  class="text-left p-3 rounded-xl bg-[#F4F9FC] hover:bg-[#E4F4F8] border border-[#CBE0EC] transition cursor-pointer"
+                >
+                  <div class="text-[11px] font-bold text-[#247B8C] mb-1">${DANH_MUC_MAP[de.danh_muc] || de.danh_muc} • ${de.muc_do || "Chuẩn"}</div>
+                  <div class="text-xs font-bold text-slate-800 line-clamp-2">${de.ten_de}</div>
+                </button>
+              `).join("")}
+            </div>`
+          : "";
 
         box.innerHTML = `
-          <p class="text-sm text-slate-800 mb-3 leading-relaxed">💡 <strong>Gợi ý từ AI:</strong> ${data.loi_khuyen}</p>
-          <div class="space-y-2">${nutDeHTML || '<p class="text-xs text-slate-500">Chưa có đề khớp hoàn toàn, bạn thử lọc thêm ở danh sách bên dưới nhé.</p>'}</div>
+          <div class="flex items-start gap-2.5">
+            <span class="text-lg shrink-0">🤖</span>
+            <div class="text-sm text-slate-700 leading-relaxed">${data.loi_khuyen || "Mình đã lọc ra các đề phù hợp nhất bên dưới:"}</div>
+          </div>
+          ${listHTML}
         `;
       } catch (err) {
-        box.innerHTML = `<p class="text-sm text-rose-600">Không thể gọi AI lúc này (${err.message}). Bạn có thể dùng thanh tìm kiếm bên dưới nhé!</p>`;
+        box.innerHTML = `<p class="text-sm text-rose-600">❌ Không thể gọi AI lúc này: <span class="font-medium">${err.message}</span></p>`;
       } finally {
         btn.disabled = false;
-        btn.innerText = "Tìm đề bằng AI";
+        btn.innerText = "✨ Tìm đề";
       }
     }
-
     renderTabs();
     taiKhoDe();
   </script>
