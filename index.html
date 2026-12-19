@@ -229,28 +229,51 @@
       }).join("");
     }
 
-    // 4. Điều khiển Modal xem PDF & Nhảy trang đáp án
-    function moModal(de) {
+  
+// 4. Điều khiển Modal xem PDF & Nhảy trang đáp án
+    let blobPdfHienTai = "";
+
+    async function moModal(de) {
       linkPdfHienTai = de.file_url;
       trangDapAnHienTai = de.trang_dap_an || 1;
-      document.getElementById("modal-tieu-de").innerText = de.ten_de;
+      document.getElementById("modal-tieu-de").innerText = "⏳ Đang tải file PDF: " + de.ten_de;
       document.getElementById("btn-xem-dap-an").innerText = `✅ Xem Đáp Án (Trang ${trangDapAnHienTai})`;
       document.getElementById("btn-tai-ve").href = de.file_url;
       document.getElementById("pdf-modal").classList.remove("hidden");
-      chuyenTrangPDF(1);
+
+      const iframe = document.getElementById("pdf-viewer");
+      iframe.src = "about:blank";
+
+      try {
+        if (blobPdfHienTai) URL.revokeObjectURL(blobPdfHienTai);
+        const res = await fetch(linkPdfHienTai);
+        const buffer = await res.arrayBuffer();
+        const pdfBlob = new Blob([buffer], { type: "application/pdf" });
+        blobPdfHienTai = URL.createObjectURL(pdfBlob);
+        document.getElementById("modal-tieu-de").innerText = de.ten_de;
+        chuyenTrangPDF(1);
+      } catch (err) {
+        document.getElementById("modal-tieu-de").innerText = de.ten_de;
+        window.open(linkPdfHienTai, "_blank");
+      }
     }
 
     function chuyenTrangPDF(soTrang) {
+      if (!blobPdfHienTai) return;
       const iframe = document.getElementById("pdf-viewer");
       iframe.src = "about:blank";
       setTimeout(() => {
-        iframe.src = `${linkPdfHienTai}#page=${soTrang}`;
+        iframe.src = `${blobPdfHienTai}#page=${soTrang}`;
       }, 60);
     }
 
     function dongModal() {
       document.getElementById("pdf-modal").classList.add("hidden");
       document.getElementById("pdf-viewer").src = "";
+      if (blobPdfHienTai) {
+        URL.revokeObjectURL(blobPdfHienTai);
+        blobPdfHienTai = "";
+      }
     }
 
     // 5. Gọi Trợ lý AI tìm đề
