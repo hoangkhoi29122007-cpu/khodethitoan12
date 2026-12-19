@@ -9,16 +9,28 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const { query, danhSachDe } = req.body;
+    const { query, danhSachDe, kienThucSGK } = req.body;
+
+    const taiLieuSGK = kienThucSGK
+      ? `\nKIẾN THỨC & PHÂN PHỐI CHƯƠNG TRÌNH SGK TOÁN 12 CHUẨN (BẮT BUỘC ĐỐI CHIẾU):\n${kienThucSGK}\n`
+      : "\nLưu ý: Bám sát đúng chương trình GDPT 2018 môn Toán 12 hiện hành (tuyệt đối không nhắc kiến thức chương trình cũ đã bỏ như Số phức).\n";
 
     const prompt = `
-Bạn là trợ lý gia sư Toán 12 tận tâm. Học sinh đang tìm đề với nhu cầu: "${query}".
+Bạn là trợ lý gia sư Toán 12 tận tâm, nắm chắc chương trình SGK Toán 12 hiện hành.
+Học sinh đang tìm đề với nhu cầu: "${query}".
+${taiLieuSGK}
 Dưới đây là danh sách các đề thi hiện có trong kho (định dạng JSON):
 ${JSON.stringify(danhSachDe)}
 
-Hãy chọn ra tối đa 3 đề thi phù hợp nhất với nhu cầu của học sinh và trả về đúng định dạng JSON sau (không giải thích thêm ngoài JSON):
+Nhiệm vụ của bạn:
+1. Chọn ra tối đa 3 đề thi phù hợp nhất từ danh sách trên.
+2. Viết phần "loi_khuyen" (2-3 câu ngắn gọn, súc tích, chuẩn xác):
+   - Giải thích rõ vì sao các đề này khớp với mục tiêu/học kỳ/chuyên đề học sinh hỏi dựa trên đúng phân phối chương trình SGK ở trên.
+   - Nhắc 1-2 công thức hoặc dạng toán trọng tâm trong bài học SGK liên quan đến đề để học sinh lưu ý ôn tập. Không nói chung chung.
+
+Trả về đúng định dạng JSON sau (không giải thích thêm ngoài JSON):
 {
-  "loi_khuyen": "Lời tư vấn ngắn gọn 2-3 câu giải thích vì sao nên làm các đề này và lưu ý ôn tập",
+  "loi_khuyen": "...",
   "ids": ["id_de_1", "id_de_2"]
 }
 `;
