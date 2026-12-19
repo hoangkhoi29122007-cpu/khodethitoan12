@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body class="bg-[#F2F7FA] text-slate-800 min-h-screen flex flex-col">
 
  <!-- Header & Khung AI Mascot -->
   <header class="bg-gradient-to-b from-[#EBF3F8] via-[#E2EEF5] to-[#D6E5EF] border-b border-[#C4D7E3] pt-5 pb-8 px-4">
@@ -150,28 +150,30 @@
 
     </div>
   </header>
-
-  <!-- Nội dung chính -->
-  <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full">
+<!-- Nội dung chính -->
+  <main class="max-w-7xl mx-auto px-4 py-7 flex-1 w-full">
     
     <!-- 8 Tab Danh mục -->
     <div id="danh-muc-tabs" class="flex flex-wrap gap-2 mb-5"></div>
 
     <!-- Thanh tìm kiếm & Lọc mức độ -->
-    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col sm:flex-row gap-3">
-      <input
-        id="search-input"
-        type="text"
-        oninput="locDeThi()"
-        placeholder="🔍 Tìm theo tên trường, Sở GD, hoặc chuyên đề (Hàm số, Oxyz, Xác suất...)"
-        class="flex-1 px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-blue-600"
-      />
+    <div class="bg-white/95 p-4 rounded-2xl shadow-[0_4px_16px_rgba(72,98,116,0.06)] border border-[#CFE0EA] mb-6 flex flex-col sm:flex-row gap-3">
+      <div class="relative flex-1">
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5B7382] text-sm">🔍</span>
+        <input
+          id="search-input"
+          type="text"
+          oninput="locDeThi()"
+          placeholder="Tìm theo tên trường, Sở GD, hoặc chuyên đề (Hàm số, Oxyz, Xác suất...)"
+          class="w-full pl-9 pr-4 py-2.5 bg-[#F8FBFD] focus:bg-white border border-[#D4E3EC] rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#5EC6D6] transition"
+        />
+      </div>
       <select
         id="muc-do-filter"
         onchange="locDeThi()"
-        class="px-4 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:border-blue-600"
+        class="px-4 py-2.5 bg-[#F8FBFD] focus:bg-white border border-[#D4E3EC] rounded-xl text-sm font-medium text-[#3D5566] focus:outline-none focus:border-[#5EC6D6] cursor-pointer"
       >
-        <option value="all">Tất cả mức độ</option>
+        <option value="all">🎯 Tất cả mức độ</option>
         <option value="Cơ bản">Mức Cơ bản</option>
         <option value="7+">Mức 7+</option>
         <option value="8+">Mức 8+</option>
@@ -181,30 +183,93 @@
 
     <!-- Lưới danh sách đề thi -->
     <div id="danh-sach-de" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-      <div class="col-span-full text-center py-12 text-slate-500">⏳ Đang tải kho đề thi từ hệ thống...</div>
+      <div class="col-span-full text-center py-12 text-[#5B7382]">⏳ Đang tải kho đề thi từ hệ thống...</div>
     </div>
   </main>
 
-  <!-- Modal Xem PDF Đề & Đáp Án -->
-  <div id="pdf-modal" class="hidden fixed inset-0 bg-slate-900/80 z-50 flex flex-col">
-    <div class="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700">
-      <h3 id="modal-tieu-de" class="font-semibold text-sm md:text-base truncate max-w-xl">Tên đề thi</h3>
-      <div class="flex items-center gap-2">
-        <button onclick="chuyenTrangPDF(1)" class="bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded text-xs md:text-sm font-medium cursor-pointer">
-          📄 Xem Đề (Trang 1)
-        </button>
-        <button id="btn-xem-dap-an" onclick="chuyenTrangPDF(trangDapAnHienTai)" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded text-xs md:text-sm font-medium cursor-pointer">
-          ✅ Xem Đáp Án
-        </button>
-        <a id="btn-tai-ve" href="#" target="_blank" download class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded text-xs md:text-sm font-medium">
-          ⬇️ Tải PDF
-        </a>
-        <button onclick="dongModal()" class="bg-rose-600 hover:bg-rose-500 px-3 py-1.5 rounded text-xs md:text-sm font-bold ml-2 cursor-pointer">
-          ✕ Đóng
-        </button>
+  <!-- Modal Xem PDF Đề & Đáp Án (Thiết kế đồng bộ Xanh Ngọc - Kem Gỗ) -->
+  <div id="pdf-modal" class="hidden fixed inset-0 bg-[#1B2A36]/75 backdrop-blur-xs z-50 p-2 sm:p-4 flex items-center justify-center">
+    <div class="bg-[#F4F8FB] w-full h-full max-w-6xl rounded-2xl shadow-2xl border-2 border-[#B8D2E0] overflow-hidden flex flex-col">
+      
+      <!-- Thanh công cụ phía trên khung PDF -->
+      <div class="bg-gradient-to-r from-[#FDF8EE] via-[#F7FBFD] to-[#EBF4F9] px-4 py-3 border-b border-[#D2E2EC] flex flex-wrap items-center justify-between gap-3">
+        
+        <!-- Tên đề thi -->
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div class="w-9 h-9 rounded-xl bg-[#5EC6D6]/15 border border-[#5EC6D6]/40 flex items-center justify-center text-lg shrink-0">
+            📘
+          </div>
+          <div class="min-w-0">
+            <h3 id="modal-tieu-de" class="font-bold text-slate-800 text-sm md:text-base truncate">Tên đề thi</h3>
+            <p class="text-[11px] text-[#5B7382] hidden sm:block">Chuyển nhanh giữa đề bài và đáp án bằng các nút bên phải</p>
+          </div>
+        </div>
+
+        <!-- Cụm nút điều khiển -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Nút chuyển chế độ Đề / Đáp án -->
+          <div class="bg-[#E3EEF4] p-1 rounded-xl border border-[#C7DCE7] flex items-center gap-1">
+            <button
+              id="btn-xem-de"
+              onclick="chuyenTrangPDF(1)"
+              class="px-3 py-1.5 rounded-lg text-xs md:text-sm font-semibold transition cursor-pointer bg-[#5EC6D6] text-white shadow-xs"
+            >
+              📄 Đề (Trang 1)
+            </button>
+            <button
+              id="btn-xem-dap-an"
+              onclick="chuyenTrangPDF(trangDapAnHienTai)"
+              class="px-3 py-1.5 rounded-lg text-xs md:text-sm font-semibold transition cursor-pointer text-[#476070] hover:bg-white/70"
+            >
+              ✅ Đáp Án
+            </button>
+          </div>
+
+          <!-- Ô nhảy trang nhanh -->
+          <div class="hidden md:flex items-center gap-1.5 bg-white border border-[#CFE0EA] rounded-xl px-2.5 py-1 text-xs text-[#476070]">
+            <span>Trang:</span>
+            <input
+              id="input-so-trang"
+              type="number"
+              min="1"
+              value="1"
+              onkeydown="if(event.key==='Enter') chuyenTrangPDF(parseInt(this.value) || 1)"
+              class="w-11 text-center font-bold text-slate-800 bg-[#F4F8FB] border border-[#D4E3EC] rounded-md py-0.5 focus:outline-none focus:border-[#5EC6D6]"
+            />
+            <button
+              onclick="chuyenTrangPDF(parseInt(document.getElementById('input-so-trang').value) || 1)"
+              class="text-[#247B8C] hover:underline font-semibold cursor-pointer"
+            >
+              Đi
+            </button>
+          </div>
+
+          <!-- Nút tải về -->
+          <a
+            id="btn-tai-ve"
+            href="#"
+            target="_blank"
+            download
+            class="bg-[#FDF8EE] hover:bg-[#F5EAD4] text-[#7A6343] border border-[#E2CFAF] px-3 py-1.5 rounded-xl text-xs md:text-sm font-semibold transition"
+          >
+            ⬇️ Tải PDF
+          </a>
+
+          <!-- Nút đóng -->
+          <button
+            onclick="dongModal()"
+            class="bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-500 px-3 py-1.5 rounded-xl text-xs md:text-sm font-bold transition cursor-pointer"
+          >
+            ✕ Đóng
+          </button>
+        </div>
+      </div>
+
+      <!-- Khung hiển thị nội dung PDF -->
+      <div class="relative flex-1 bg-[#E5EFF5]">
+        <iframe id="pdf-viewer" src="" class="w-full h-full border-0"></iframe>
       </div>
     </div>
-    <iframe id="pdf-viewer" src="" class="w-full flex-1 bg-slate-200"></iframe>
   </div>
 
   <script>
@@ -232,15 +297,15 @@
     let linkPdfHienTai = "";
     let trangDapAnHienTai = 1;
 
-    // 1. Tạo thanh 8 danh mục
+   // 1. Tạo thanh 8 danh mục (Đồng bộ tông Xanh Ngọc - Băng)
     function renderTabs() {
       const container = document.getElementById("danh-muc-tabs");
       container.innerHTML = Object.entries(DANH_MUC_MAP).map(([key, label]) => {
         const active = danhMucDangChon === key;
         const style = active
-          ? "bg-blue-700 text-white shadow-sm"
-          : "bg-white text-slate-700 hover:bg-blue-50 border border-slate-200";
-        return `<button onclick="chonDanhMuc('${key}')" class="px-3.5 py-2 rounded-lg text-sm font-medium transition cursor-pointer ${style}">${label}</button>`;
+          ? "bg-[#5EC6D6] text-white font-semibold shadow-sm border border-[#49B3C4]"
+          : "bg-white/90 text-[#476070] hover:bg-[#E4F3F7] hover:text-[#237A8C] border border-[#CFE0EA]";
+        return `<button onclick="chonDanhMuc('${key}')" class="px-3.5 py-2 rounded-xl text-sm font-medium transition cursor-pointer ${style}">${label}</button>`;
       }).join("");
     }
 
@@ -283,36 +348,36 @@
 
       const container = document.getElementById("danh-sach-de");
       if (ketQua.length === 0) {
-        container.innerHTML = `<div class="col-span-full text-center py-12 text-slate-500">Không tìm thấy đề thi nào phù hợp với bộ lọc hiện tại.</div>`;
+        container.innerHTML = `<div class="col-span-full text-center py-12 text-[#5B7382] bg-white/70 rounded-2xl border border-[#CFE0EA]">Không tìm thấy đề thi nào phù hợp với bộ lọc hiện tại.</div>`;
         return;
       }
 
       container.innerHTML = ketQua.map(de => {
         const tags = (de.chuyen_de || []).map(cd =>
-          `<span class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded">${cd}</span>`
+          `<span class="bg-[#F1F6F9] text-[#526B7A] border border-[#DCE7EE] text-xs px-2.5 py-0.5 rounded-md">${cd}</span>`
         ).join("");
 
         return `
-          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+          <div class="bg-white rounded-2xl border border-[#D4E3EC] hover:border-[#7CD3E0] p-5 shadow-[0_6px_20px_rgba(72,98,116,0.06)] hover:shadow-[0_10px_24px_rgba(94,198,214,0.16)] transition-all duration-200 flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="text-xs font-semibold text-[#247B8C] bg-[#E6F6F9] border border-[#BCE6EE] px-2.5 py-1 rounded-lg">
                   ${DANH_MUC_MAP[de.danh_muc] || de.danh_muc}
                 </span>
-                <span class="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
+                <span class="text-xs font-bold text-[#9A6B21] bg-[#FDF6E7] border border-[#EAD4A8] px-2.5 py-0.5 rounded-lg">
                   Mức: ${de.muc_do || "Chuẩn"}
                 </span>
               </div>
-              <h2 class="font-bold text-slate-900 text-base leading-snug mb-2">${de.ten_de}</h2>
-              <p class="text-xs text-slate-500 mb-3">🏫 ${de.nguon_ra_de || "Sưu tầm"} • 📅 ${de.nam_hoc || "2026"}</p>
+              <h2 class="font-bold text-slate-800 text-base leading-snug mb-2">${de.ten_de}</h2>
+              <p class="text-xs text-[#5B7382] mb-3">🏫 ${de.nguon_ra_de || "Sưu tầm"} • 📅 ${de.nam_hoc || "2026"}</p>
               <p class="text-sm text-slate-600 line-clamp-2 mb-3">${de.tom_tat || ""}</p>
               <div class="flex flex-wrap gap-1.5 mb-4">${tags}</div>
             </div>
 
-            <div class="pt-3 border-t border-slate-100 flex items-center gap-2">
+            <div class="pt-3.5 border-t border-[#EBF2F6] flex items-center gap-2">
               <button
                 onclick='moModal(${JSON.stringify(de).replace(/'/g, "'")})'
-                class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2 px-3 rounded-lg transition cursor-pointer"
+                class="flex-1 bg-[#5EC6D6] hover:bg-[#48B2C3] active:scale-[0.99] text-white text-sm font-semibold py-2.5 px-3 rounded-xl shadow-2xs transition cursor-pointer"
               >
                 👁️ Xem đề & Đáp án
               </button>
@@ -320,7 +385,7 @@
                 href="${de.file_url}"
                 target="_blank"
                 download
-                class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium py-2 px-3 rounded-lg transition"
+                class="bg-[#FDF8EE] hover:bg-[#F5EAD4] text-[#7A6343] border border-[#E2CFAF] text-sm font-medium py-2.5 px-3.5 rounded-xl transition"
                 title="Tải file PDF"
               >
                 ⬇️
@@ -331,15 +396,14 @@
       }).join("");
     }
 
-  
-// 4. Điều khiển Modal xem PDF & Nhảy trang đáp án
+    // 4. Điều khiển Modal xem PDF & Nhảy trang đáp án
     let blobPdfHienTai = "";
 
     async function moModal(de) {
       linkPdfHienTai = de.file_url;
       trangDapAnHienTai = de.trang_dap_an || 1;
       document.getElementById("modal-tieu-de").innerText = "⏳ Đang tải file PDF: " + de.ten_de;
-      document.getElementById("btn-xem-dap-an").innerText = `✅ Xem Đáp Án (Trang ${trangDapAnHienTai})`;
+      document.getElementById("btn-xem-dap-an").innerText = `✅ Đáp Án (Trang ${trangDapAnHienTai})`;
       document.getElementById("btn-tai-ve").href = de.file_url;
       document.getElementById("pdf-modal").classList.remove("hidden");
 
@@ -362,6 +426,27 @@
 
     function chuyenTrangPDF(soTrang) {
       if (!blobPdfHienTai) return;
+      const btnDe = document.getElementById("btn-xem-de");
+      const btnDapAn = document.getElementById("btn-xem-dap-an");
+      const inputTrang = document.getElementById("input-so-trang");
+
+      if (inputTrang) inputTrang.value = soTrang;
+
+      // Đổi màu nút đang chọn để dễ nhận biết đang xem Đề hay Đáp án
+      const activeClass = "px-3 py-1.5 rounded-lg text-xs md:text-sm font-semibold transition cursor-pointer bg-[#5EC6D6] text-white shadow-xs";
+      const inactiveClass = "px-3 py-1.5 rounded-lg text-xs md:text-sm font-semibold transition cursor-pointer text-[#476070] hover:bg-white/70";
+
+      if (soTrang === trangDapAnHienTai && trangDapAnHienTai > 1) {
+        btnDe.className = inactiveClass;
+        btnDapAn.className = activeClass;
+      } else if (soTrang === 1) {
+        btnDe.className = activeClass;
+        btnDapAn.className = inactiveClass;
+      } else {
+        btnDe.className = inactiveClass;
+        btnDapAn.className = inactiveClass;
+      }
+
       const iframe = document.getElementById("pdf-viewer");
       iframe.src = "about:blank";
       setTimeout(() => {
