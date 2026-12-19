@@ -9,43 +9,145 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Header -->
-  <header class="bg-gradient-to-r from-blue-700 to-indigo-800 text-white shadow-md">
-    <div class="max-w-7xl mx-auto px-4 py-6">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h1 class="text-2xl md:text-3xl font-bold tracking-tight">📐 KHO ĐỀ THI TOÁN 12</h1>
-          <p class="text-blue-100 text-sm mt-1">Tổng hợp đề kiểm tra, Khảo sát Trường - Sở, HSG, ĐGNL & V-SAT có đáp án chi tiết</p>
+ <!-- Header & Khung AI Mascot -->
+  <header class="bg-gradient-to-b from-[#EBF3F8] via-[#E2EEF5] to-[#D6E5EF] border-b border-[#C4D7E3] pt-5 pb-8 px-4">
+    <div class="max-w-4xl mx-auto">
+      
+      <!-- Thanh tiêu đề gọn nhẹ phía trên -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="bg-[#5EC6D6] text-white font-bold px-2.5 py-1 rounded-lg shadow-sm text-sm">TOÁN 12</span>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">Kho Đề Thi & Luyện Đề AI</h1>
         </div>
-        <div class="bg-white/15 backdrop-blur px-4 py-2 rounded-lg text-sm">
-          Tổng số đề hiện có: <span id="tong-so-de" class="font-bold text-yellow-300 text-base">...</span> đề
+        <div class="bg-white/80 backdrop-blur border border-[#BDD3E0] px-3.5 py-1.5 rounded-full text-xs sm:text-sm text-slate-700 shadow-xs">
+          Kho hiện có: <span id="tong-so-de" class="font-bold text-[#2B8A9E]">...</span> đề
         </div>
       </div>
 
-      <!-- Khung AI Trợ lý gợi ý đề -->
-      <div class="mt-6 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-4">
-        <label class="block text-sm font-medium text-blue-100 mb-2">
-          ✨ Trợ lý AI chọn đề theo mục tiêu của bạn:
-        </label>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input
-            id="ai-input"
-            type="text"
-            placeholder="VD: Mình đang yếu phần Oxyz và Tích phân, muốn luyện đề sở mức 8+..."
-            class="flex-1 px-4 py-2.5 rounded-lg text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400 text-sm"
-            onkeydown="if(event.key==='Enter') hoiAI()"
-          />
-          <button
-            onclick="hoiAI()"
-            id="btn-hoi-ai"
-            class="bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-semibold px-5 py-2.5 rounded-lg transition text-sm shrink-0 cursor-pointer"
-          >
-            Tìm đề bằng AI
-          </button>
+      <!-- Cụm Robot Mascot & Bảng Hỏi AI -->
+      <div class="relative mt-2">
+        
+        <!-- Đầu Robot ló lên phía trên bảng -->
+        <div class="flex justify-center relative z-10 -mb-3.5 pointer-events-none select-none">
+          <svg viewBox="0 0 220 152" class="w-40 sm:w-48 drop-shadow-sm">
+            <defs>
+              <linearGradient id="robotHeadGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FFFFFF" />
+                <stop offset="75%" stop-color="#EDF2F7" />
+                <stop offset="100%" stop-color="#CBD7E2" />
+              </linearGradient>
+              <linearGradient id="visorGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#2D3A46" />
+                <stop offset="100%" stop-color="#182028" />
+              </linearGradient>
+              <linearGradient id="handGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FFFFFF" />
+                <stop offset="100%" stop-color="#D2DEE8" />
+              </linearGradient>
+            </defs>
+
+            <!-- Ăng-ten -->
+            <line x1="110" y1="34" x2="110" y2="15" stroke="#6B7E8C" stroke-width="3.5" stroke-linecap="round" />
+            <circle cx="110" cy="11" r="7.5" fill="#F5B841" stroke="#8C6D2E" stroke-width="1.8" />
+            <circle cx="107.5" cy="8.5" r="2.2" fill="#FFF7D6" />
+            <path d="M 95 36 Q 110 24 125 36 Z" fill="#77D2DE" stroke="#5B7382" stroke-width="2" />
+
+            <!-- Hai tai xanh ngọc -->
+            <rect x="27" y="67" width="16" height="44" rx="8" fill="#6CD2E0" stroke="#5B7382" stroke-width="2.5" />
+            <rect x="177" y="67" width="16" height="44" rx="8" fill="#6CD2E0" stroke="#5B7382" stroke-width="2.5" />
+
+            <!-- Cổ robot -->
+            <rect x="85" y="130" width="50" height="22" rx="8" fill="#C9D5E0" stroke="#5B7382" stroke-width="2.5" />
+
+            <!-- Mũ trắng bo tròn -->
+            <rect x="40" y="34" width="140" height="103" rx="46" fill="url(#robotHeadGrad)" stroke="#5B7382" stroke-width="3" />
+            <rect x="46" y="39" width="128" height="92" rx="41" fill="none" stroke="#FFFFFF" stroke-width="2.5" opacity="0.85" />
+
+            <!-- Màn hình mặt kính đen -->
+            <rect x="56" y="49" width="108" height="74" rx="28" fill="url(#visorGrad)" stroke="#3B4B59" stroke-width="2.5" />
+            <!-- Ánh bóng kính -->
+            <path d="M 68 61 Q 110 52 152 61 Q 147 69 110 65 Q 73 69 68 61 Z" fill="#FFFFFF" opacity="0.14" />
+
+            <!-- Đôi mắt cười ^ ^ -->
+            <path d="M 74 86 Q 84 72 94 86" fill="none" stroke="#5CE6F5" stroke-width="5.5" stroke-linecap="round" />
+            <path d="M 126 86 Q 136 72 146 86" fill="none" stroke="#5CE6F5" stroke-width="5.5" stroke-linecap="round" />
+
+            <!-- Miệng cười rạng rỡ -->
+            <path d="M 97 95 L 123 95 Q 123 111 110 111 Q 97 111 97 95 Z" fill="#5CE6F5" />
+          </svg>
         </div>
-        <!-- Kết quả AI trả về -->
-        <div id="ai-ket-qua" class="hidden mt-4 bg-white text-slate-800 rounded-lg p-4 shadow-inner"></div>
+
+        <!-- Khung bảng gỗ kem viền xanh ngọc -->
+        <div class="relative bg-[#FDF8EE] border-[6px] border-[#EAD6B9] outline-2 outline-[#B8A182] rounded-[24px] shadow-[0_12px_28px_rgba(72,98,116,0.14)] px-6 sm:px-10 pt-7 pb-6">
+          
+          <!-- Hai bàn tay robot vịn lên mép trên bảng -->
+          <div class="absolute -top-4 left-1/2 -translate-x-1/2 w-52 sm:w-60 flex justify-between px-4 z-20 pointer-events-none select-none">
+            <svg viewBox="0 0 46 34" class="w-10 h-8 sm:w-11 sm:h-9 drop-shadow-xs">
+              <rect x="3" y="3" width="40" height="28" rx="14" fill="url(#handGrad)" stroke="#5B7382" stroke-width="2.8" />
+              <path d="M 12 9 Q 23 6 34 9" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" fill="none" />
+            </svg>
+            <svg viewBox="0 0 46 34" class="w-10 h-8 sm:w-11 sm:h-9 drop-shadow-xs">
+              <rect x="3" y="3" width="40" height="28" rx="14" fill="url(#handGrad)" stroke="#5B7382" stroke-width="2.8" />
+              <path d="M 12 9 Q 23 6 34 9" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" fill="none" />
+            </svg>
+          </div>
+
+          <!-- 4 Góc bọc kim loại xanh ngọc + đinh vít -->
+          <svg viewBox="0 0 40 40" class="absolute -top-[6px] -left-[6px] w-9 h-9 pointer-events-none z-10">
+            <path d="M 2 22 Q 2 2 22 2 L 32 2 Q 36 2 36 6 L 36 12 Q 36 16 32 16 L 20 16 Q 16 16 16 20 L 16 32 Q 16 36 12 36 L 6 36 Q 2 36 2 32 Z" fill="#8BCAD4" stroke="#628E99" stroke-width="2" />
+            <circle cx="11" cy="11" r="4.5" fill="#EBD7BA" stroke="#7A6A53" stroke-width="1.5" />
+            <line x1="8.5" y1="8.5" x2="13.5" y2="13.5" stroke="#7A6A53" stroke-width="1.5" />
+          </svg>
+          <svg viewBox="0 0 40 40" class="absolute -top-[6px] -right-[6px] w-9 h-9 pointer-events-none z-10 rotate-90">
+            <path d="M 2 22 Q 2 2 22 2 L 32 2 Q 36 2 36 6 L 36 12 Q 36 16 32 16 L 20 16 Q 16 16 16 20 L 16 32 Q 16 36 12 36 L 6 36 Q 2 36 2 32 Z" fill="#8BCAD4" stroke="#628E99" stroke-width="2" />
+            <circle cx="11" cy="11" r="4.5" fill="#EBD7BA" stroke="#7A6A53" stroke-width="1.5" />
+            <line x1="8.5" y1="8.5" x2="13.5" y2="13.5" stroke="#7A6A53" stroke-width="1.5" />
+          </svg>
+          <svg viewBox="0 0 40 40" class="absolute -bottom-[6px] -right-[6px] w-9 h-9 pointer-events-none z-10 rotate-180">
+            <path d="M 2 22 Q 2 2 22 2 L 32 2 Q 36 2 36 6 L 36 12 Q 36 16 32 16 L 20 16 Q 16 16 16 20 L 16 32 Q 16 36 12 36 L 6 36 Q 2 36 2 32 Z" fill="#8BCAD4" stroke="#628E99" stroke-width="2" />
+            <circle cx="11" cy="11" r="4.5" fill="#EBD7BA" stroke="#7A6A53" stroke-width="1.5" />
+            <line x1="8.5" y1="8.5" x2="13.5" y2="13.5" stroke="#7A6A53" stroke-width="1.5" />
+          </svg>
+          <svg viewBox="0 0 40 40" class="absolute -bottom-[6px] -left-[6px] w-9 h-9 pointer-events-none z-10 -rotate-90">
+            <path d="M 2 22 Q 2 2 22 2 L 32 2 Q 36 2 36 6 L 36 12 Q 36 16 32 16 L 20 16 Q 16 16 16 20 L 16 32 Q 16 36 12 36 L 6 36 Q 2 36 2 32 Z" fill="#8BCAD4" stroke="#628E99" stroke-width="2" />
+            <circle cx="11" cy="11" r="4.5" fill="#EBD7BA" stroke="#7A6A53" stroke-width="1.5" />
+            <line x1="8.5" y1="8.5" x2="13.5" y2="13.5" stroke="#7A6A53" stroke-width="1.5" />
+          </svg>
+
+          <!-- Sao trang trí lấp lánh ở góc bảng -->
+          <svg viewBox="0 0 24 24" class="absolute top-3 left-8 w-4 h-4 text-[#F6C84C] pointer-events-none">
+            <path d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z" fill="currentColor" />
+          </svg>
+          <svg viewBox="0 0 24 24" class="absolute bottom-3 right-8 w-4 h-4 text-[#F6C84C] pointer-events-none">
+            <path d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z" fill="currentColor" />
+          </svg>
+
+          <!-- Nội dung nhập câu hỏi cho AI -->
+          <label for="ai-input" class="block text-center text-xs sm:text-sm font-semibold text-[#5B7382] mb-2.5">
+            Bạn đang muốn luyện chuyên đề hay mức điểm nào? Nói với mình nhé!
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input
+              id="ai-input"
+              type="text"
+              placeholder="VD: Mình đang yếu Oxyz và Tích phân, tìm giúp đề sở mức 8+..."
+              class="flex-1 px-4 py-3 rounded-xl text-slate-800 bg-white border-2 border-[#DFCBB0] focus:outline-none focus:border-[#6CD2E0] placeholder:text-slate-400 text-sm shadow-2xs"
+              onkeydown="if(event.key==='Enter') hoiAI()"
+            />
+            <button
+              onclick="hoiAI()"
+              id="btn-hoi-ai"
+              class="bg-[#5EC6D6] hover:bg-[#49B3C4] active:scale-[0.99] text-white font-bold px-6 py-3 rounded-xl shadow-sm transition text-sm shrink-0 cursor-pointer"
+            >
+              ✨ Tìm đề
+            </button>
+          </div>
+
+          <!-- Khung kết quả AI mở rộng ngay bên trong bảng -->
+          <div id="ai-ket-qua" class="hidden mt-4 bg-white/95 border border-[#DFCBB0] text-slate-800 rounded-xl p-4 shadow-xs"></div>
+        </div>
       </div>
+
     </div>
   </header>
 
