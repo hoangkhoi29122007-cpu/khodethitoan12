@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kho Đề Thi Toán 12 - Luyện Thi THPT & ĐGNL</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-blue-700 to-indigo-800 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 class="text-2xl md:text-3xl font-bold tracking-tight">📐 KHO ĐỀ THI TOÁN 12</h1>
+          <p class="text-blue-100 text-sm mt-1">Tổng hợp đề kiểm tra, Khảo sát Trường - Sở, HSG, ĐGNL & V-SAT có đáp án chi tiết</p>
+        </div>
+        <div class="bg-white/15 backdrop-blur px-4 py-2 rounded-lg text-sm">
+          Tổng số đề hiện có: <span id="tong-so-de" class="font-bold text-yellow-300 text-base">...</span> đề
+        </div>
+      </div>
+
+      <!-- Khung AI Trợ lý gợi ý đề -->
+      <div class="mt-6 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-4">
+        <label class="block text-sm font-medium text-blue-100 mb-2">
+          ✨ Trợ lý AI chọn đề theo mục tiêu của bạn:
+        </label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="ai-input"
+            type="text"
+            placeholder="VD: Mình đang yếu phần Oxyz và Tích phân, muốn luyện đề sở mức 8+..."
+            class="flex-1 px-4 py-2.5 rounded-lg text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-yellow-400 text-sm"
+            onkeydown="if(event.key==='Enter') hoiAI()"
+          />
+          <button
+            onclick="hoiAI()"
+            id="btn-hoi-ai"
+            class="bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-semibold px-5 py-2.5 rounded-lg transition text-sm shrink-0 cursor-pointer"
+          >
+            Tìm đề bằng AI
+          </button>
+        </div>
+        <!-- Kết quả AI trả về -->
+        <div id="ai-ket-qua" class="hidden mt-4 bg-white text-slate-800 rounded-lg p-4 shadow-inner"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Nội dung chính -->
+  <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full">
+    
+    <!-- 8 Tab Danh mục -->
+    <div id="danh-muc-tabs" class="flex flex-wrap gap-2 mb-5"></div>
+
+    <!-- Thanh tìm kiếm & Lọc mức độ -->
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col sm:flex-row gap-3">
+      <input
+        id="search-input"
+        type="text"
+        oninput="locDeThi()"
+        placeholder="🔍 Tìm theo tên trường, Sở GD, hoặc chuyên đề (Hàm số, Oxyz, Xác suất...)"
+        class="flex-1 px-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-blue-600"
+      />
+      <select
+        id="muc-do-filter"
+        onchange="locDeThi()"
+        class="px-4 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:border-blue-600"
+      >
+        <option value="all">Tất cả mức độ</option>
+        <option value="Cơ bản">Mức Cơ bản</option>
+        <option value="7+">Mức 7+</option>
+        <option value="8+">Mức 8+</option>
+        <option value="9+">Mức 9+</option>
+      </select>
+    </div>
+
+    <!-- Lưới danh sách đề thi -->
+    <div id="danh-sach-de" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div class="col-span-full text-center py-12 text-slate-500">⏳ Đang tải kho đề thi từ hệ thống...</div>
+    </div>
+  </main>
+
+  <!-- Modal Xem PDF Đề & Đáp Án -->
+  <div id="pdf-modal" class="hidden fixed inset-0 bg-slate-900/80 z-50 flex flex-col">
+    <div class="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700">
+      <h3 id="modal-tieu-de" class="font-semibold text-sm md:text-base truncate max-w-xl">Tên đề thi</h3>
+      <div class="flex items-center gap-2">
+        <button onclick="chuyenTrangPDF(1)" class="bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded text-xs md:text-sm font-medium cursor-pointer">
+          📄 Xem Đề (Trang 1)
+        </button>
+        <button id="btn-xem-dap-an" onclick="chuyenTrangPDF(trangDapAnHienTai)" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded text-xs md:text-sm font-medium cursor-pointer">
+          ✅ Xem Đáp Án
+        </button>
+        <a id="btn-tai-ve" href="#" target="_blank" download class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded text-xs md:text-sm font-medium">
+          ⬇️ Tải PDF
+        </a>
+        <button onclick="dongModal()" class="bg-rose-600 hover:bg-rose-500 px-3 py-1.5 rounded text-xs md:text-sm font-bold ml-2 cursor-pointer">
+          ✕ Đóng
+        </button>
+      </div>
+    </div>
+    <iframe id="pdf-viewer" src="" class="w-full flex-1 bg-slate-200"></iframe>
+  </div>
+
+  <script>
+    // ================= ĐIỀN 2 THÔNG TIN SUPABASE CỦA BẠN =================
+    const SUPABASE_URL = "https://xtoqujsodrdxfkimlxac.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Gk4oopNprqoj4ISajekeTw_YIlzLGFR"; // Dán Publishable key vào đây
+    // ====================================================================
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const DANH_MUC_MAP = {
+      all: "Tất cả",
+      giua_ky_1: "Giữa kỳ 1",
+      cuoi_ky_1: "Cuối kỳ 1",
+      giua_ky_2: "Giữa kỳ 2",
+      cuoi_ky_2: "Cuối kỳ 2",
+      khao_sat_truong_so: "Khảo sát Trường - Sở",
+      hoc_sinh_gioi: "Học sinh giỏi",
+      danh_gia_nang_luc: "Đánh giá năng lực",
+      vsat: "V-SAT"
+    };
+
+    let tatCaDe = [];
+    let danhMucDangChon = "all";
+    let linkPdfHienTai = "";
+    let trangDapAnHienTai = 1;
+
+    // 1. Tạo thanh 8 danh mục
+    function renderTabs() {
+      const container = document.getElementById("danh-muc-tabs");
+      container.innerHTML = Object.entries(DANH_MUC_MAP).map(([key, label]) => {
+        const active = danhMucDangChon === key;
+        const style = active
+          ? "bg-blue-700 text-white shadow-sm"
+          : "bg-white text-slate-700 hover:bg-blue-50 border border-slate-200";
+        return `<button onclick="chonDanhMuc('${key}')" class="px-3.5 py-2 rounded-lg text-sm font-medium transition cursor-pointer ${style}">${label}</button>`;
+      }).join("");
+    }
+
+    function chonDanhMuc(key) {
+      danhMucDangChon = key;
+      renderTabs();
+      locDeThi();
+    }
+
+    // 2. Lấy dữ liệu từ Supabase
+    async function taiKhoDe() {
+      const { data, error } = await db
+        .from("de_thi")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        document.getElementById("danh-sach-de").innerHTML =
+          `<div class="col-span-full text-center text-rose-600 py-8">Lỗi tải dữ liệu: ${error.message}</div>`;
+        return;
+      }
+
+      tatCaDe = data || [];
+      document.getElementById("tong-so-de").innerText = tatCaDe.length;
+      locDeThi();
+    }
+
+    // 3. Lọc và hiển thị thẻ đề thi
+    function locDeThi() {
+      const tuKhoa = document.getElementById("search-input").value.toLowerCase().trim();
+      const mucDo = document.getElementById("muc-do-filter").value;
+
+      const ketQua = tatCaDe.filter(de => {
+        const khopDanhMuc = danhMucDangChon === "all" || de.danh_muc === danhMucDangChon;
+        const khopMucDo = mucDo === "all" || de.muc_do === mucDo;
+        const chuoiTim = `${de.ten_de} ${de.nguon_ra_de || ""} ${(de.chuyen_de || []).join(" ")}`.toLowerCase();
+        const khopTuKhoa = !tuKhoa || chuoiTim.includes(tuKhoa);
+        return khopDanhMuc && khopMucDo && khopTuKhoa;
+      });
+
+      const container = document.getElementById("danh-sach-de");
+      if (ketQua.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-center py-12 text-slate-500">Không tìm thấy đề thi nào phù hợp với bộ lọc hiện tại.</div>`;
+        return;
+      }
+
+      container.innerHTML = ketQua.map(de => {
+        const tags = (de.chuyen_de || []).map(cd =>
+          `<span class="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded">${cd}</span>`
+        ).join("");
+
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md">
+                  ${DANH_MUC_MAP[de.danh_muc] || de.danh_muc}
+                </span>
+                <span class="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
+                  Mức: ${de.muc_do || "Chuẩn"}
+                </span>
+              </div>
+              <h2 class="font-bold text-slate-900 text-base leading-snug mb-2">${de.ten_de}</h2>
+              <p class="text-xs text-slate-500 mb-3">🏫 ${de.nguon_ra_de || "Sưu tầm"} • 📅 ${de.nam_hoc || "2026"}</p>
+              <p class="text-sm text-slate-600 line-clamp-2 mb-3">${de.tom_tat || ""}</p>
+              <div class="flex flex-wrap gap-1.5 mb-4">${tags}</div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center gap-2">
+              <button
+                onclick='moModal(${JSON.stringify(de).replace(/'/g, "'")})'
+                class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2 px-3 rounded-lg transition cursor-pointer"
+              >
+                👁️ Xem đề & Đáp án
+              </button>
+              <a
+                href="${de.file_url}"
+                target="_blank"
+                download
+                class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium py-2 px-3 rounded-lg transition"
+                title="Tải file PDF"
+              >
+                ⬇️
+              </a>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // 4. Điều khiển Modal xem PDF & Nhảy trang đáp án
+    function moModal(de) {
+      linkPdfHienTai = de.file_url;
+      trangDapAnHienTai = de.trang_dap_an || 1;
+      document.getElementById("modal-tieu-de").innerText = de.ten_de;
+      document.getElementById("btn-xem-dap-an").innerText = `✅ Xem Đáp Án (Trang ${trangDapAnHienTai})`;
+      document.getElementById("btn-tai-ve").href = de.file_url;
+      document.getElementById("pdf-modal").classList.remove("hidden");
+      chuyenTrangPDF(1);
+    }
+
+    function chuyenTrangPDF(soTrang) {
+      const iframe = document.getElementById("pdf-viewer");
+      iframe.src = "about:blank";
+      setTimeout(() => {
+        iframe.src = `${linkPdfHienTai}#page=${soTrang}`;
+      }, 60);
+    }
+
+    function dongModal() {
+      document.getElementById("pdf-modal").classList.add("hidden");
+      document.getElementById("pdf-viewer").src = "";
+    }
+
+    // 5. Gọi Trợ lý AI tìm đề
+    async function hoiAI() {
+      const input = document.getElementById("ai-input").value.trim();
+      if (!input) return;
+
+      const btn = document.getElementById("btn-hoi-ai");
+      const box = document.getElementById("ai-ket-qua");
+      btn.disabled = true;
+      btn.innerText = "Đang phân tích...";
+      box.classList.remove("hidden");
+      box.innerHTML = `<p class="text-sm text-slate-500">🤖 AI đang rà soát kho đề phù hợp nhất với yêu cầu của bạn...</p>`;
+
+      try {
+        const danhSachRutGon = tatCaDe.map(d => ({
+          id: d.id,
+          ten_de: d.ten_de,
+          danh_muc: DANH_MUC_MAP[d.danh_muc] || d.danh_muc,
+          chuyen_de: d.chuyen_de,
+          muc_do: d.muc_do,
+          tom_tat: d.tom_tat
+        }));
+
+        const res = await fetch("/api/goi-y", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: input, danhSachDe: danhSachRutGon })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Lỗi kết nối AI");
+
+        const deGoiY = tatCaDe.filter(d => (data.ids || []).includes(d.id));
+        const nutDeHTML = deGoiY.map(de => `
+          <button
+            onclick='moModal(${JSON.stringify(de).replace(/'/g, "'")})'
+            class="text-left w-full p-2.5 rounded-lg border border-blue-200 bg-blue-50/70 hover:bg-blue-100 transition flex items-center justify-between gap-2 cursor-pointer"
+          >
+            <span class="text-sm font-semibold text-blue-900">📄 ${de.ten_de} <span class="text-xs font-normal text-blue-700">(${de.muc_do})</span></span>
+            <span class="text-xs bg-blue-600 text-white px-2.5 py-1 rounded shrink-0">Mở đề</span>
+          </button>
+        `).join("");
+
+        box.innerHTML = `
+          <p class="text-sm text-slate-800 mb-3 leading-relaxed">💡 <strong>Gợi ý từ AI:</strong> ${data.loi_khuyen}</p>
+          <div class="space-y-2">${nutDeHTML || '<p class="text-xs text-slate-500">Chưa có đề khớp hoàn toàn, bạn thử lọc thêm ở danh sách bên dưới nhé.</p>'}</div>
+        `;
+      } catch (err) {
+        box.innerHTML = `<p class="text-sm text-rose-600">Không thể gọi AI lúc này (${err.message}). Bạn có thể dùng thanh tìm kiếm bên dưới nhé!</p>`;
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Tìm đề bằng AI";
+      }
+    }
+
+    renderTabs();
+    taiKhoDe();
+  </script>
+</body>
+</html>
