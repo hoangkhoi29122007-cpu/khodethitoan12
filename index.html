@@ -402,43 +402,100 @@
       }).join("");
     }
 
-    // 4. Điều khiển Modal xem PDF & Nhảy trang đáp án
-    let blobPdfHienTai = "";
+   // 4. Điều khiển Modal xem PDF & Nhảy trang đáp án (Dùng PDF.js chống chặn 100%)
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    let phienXemPdfId = 0;
+    let tongSoTrangPdf = 1;
 
     async function moModal(de) {
-      linkPdfHienTai = de.file_url;
+      const phienHienTai = ++phienXemPdfId;
+      linkPdfHienTai = (de.file_url || "").replace(/\?$/, "");
       trangDapAnHienTai = de.trang_dap_an || 1;
-      document.getElementById("modal-tieu-de").innerText = "⏳ Đang tải file PDF: " + de.ten_de;
+      tongSoTrangPdf = 1;
+
+      document.getElementById("modal-tieu-de").innerText = "⏳ Đang mở file: " + de.ten_de;
       document.getElementById("btn-xem-dap-an").innerText = `✅ Đáp Án (Trang ${trangDapAnHienTai})`;
-      document.getElementById("btn-tai-ve").href = de.file_url;
+      document.getElementById("btn-tai-ve").href = linkPdfHienTai;
       document.getElementById("pdf-modal").classList.remove("hidden");
 
-      const iframe = document.getElementById("pdf-viewer");
-      iframe.src = "about:blank";
+      const container = document.getElementById("pdf-container");
+      container.innerHTML = `<div class="my-auto text-center py-12 text-[#476070] font-medium">⏳ Đang tải nội dung đề thi, bạn đợi xíu nhé...</div>`;
 
       try {
-        if (blobPdfHienTai) URL.revokeObjectURL(blobPdfHienTai);
-        const res = await fetch(linkPdfHienTai);
-        const buffer = await res.arrayBuffer();
-        const pdfBlob = new Blob([buffer], { type: "application/pdf" });
-        blobPdfHienTai = URL.createObjectURL(pdfBlob);
-        document.getElementById("modal-tieu-de").innerText = de.ten_de;
-        chuyenTrangPDF(1);
+        const loadingTask = pdfjsLib.getDocument({ url: linkPdfHienTai });
+        const pdf = await loadingTask.promise;
+        if (phienHienTai !== phienXemPdfId) return;
+
+        tongSoTrangPdf = pdf.numPages;
+        document.getElementById("modal-tieu-de").innerText = `${de.ten_de} (${tongSoTrangPdf} trang)`;
+        container.innerHTML = "";
+
+        // Tạo sẵn khung từng trang để nhảy trang ngay lập tức
+        const danhSachCanvas = [];
+        for (let i = 1; i <= tongSoTrangPdf; i++) {
+          const wrapper = document.createElement("div");
+          wrapper.id = `pdf-page-${i}`;
+          wrapper.className = "bg-white rounded-xl shadow-md border border-[#C6DAE6] overflow-hidden flex flex-col items-center";
+
+          const nhanTrang = document.createElement("div");
+          nhanTrang.className = "w-full bg-[#F4F9FC] border-b border-[#E1ECF2] px-3 py-1 text-[11px] font-semibold text-[#5B7382] flex justify-between";
+          nhanTrang.innerHTML = `<span>Trang ${i} / ${tongSoTrangPdf}</span><span>${i === trangDapAnHienTai && trangDapAnHienTai > 1 ? "✅ Bắt đầu phần Đáp án" : ""}</span>`;
+
+          const canvas = document.createElement("canvas");
+          canvas.className = "block max-w-full";
+
+          wrapper.appendChild(nhanTrang);
+          wrapper.appendChild(canvas);
+          container.appendChild(wrapper);
+          danhSachCanvas.push(canvas);
+        }
+
+        capNhatNutTrang(1);
+
+        // Vẽ từng trang rõ nét theo chiều rộng màn hình
+        const chieuRongKhung = Math.min(container.clientWidth - 28, 880);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        for (let i = 1; i <= tongSoTrangPdf; i++) {
+          if (phienHienTai !== phienXemPdfId) return;
+          const page = await pdf.getPage(i);
+          const viewportGoc = page.getViewport({ scale: 1 });
+          const tiLe = chieuRongKhung / viewportGoc.width;
+          const viewport = page.getViewport({ scale: tiLe * dpr });
+
+          const canvas = danhSachCanvas[i - 1];
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          canvas.style.width = `${Math.floor(viewportGoc.width * tiLe)}px`;
+          canvas.style.height = `${Math.floor(viewportGoc.height * tiLe)}px`;
+
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+        }
       } catch (err) {
+        if (phienHienTai !== phienXemPdfId) return;
         document.getElementById("modal-tieu-de").innerText = de.ten_de;
-        window.open(linkPdfHienTai, "_blank");
+        container.innerHTML = `
+          <div class="my-auto bg-white p-6 rounded-2xl border border-[#CFE0EA] text-center max-w-md shadow-sm">
+            <p class="text-slate-700 font-semibold mb-2">Không thể hiển thị trực tiếp file này trong khung xem.</p>
+            <p class="text-xs text-slate-500 mb-4">${err.message || "File có định dạng đặc biệt"}</p>
+            <a href="${linkPdfHienTai}" target="_blank" class="inline-block bg-[#5EC6D6] hover:bg-[#48B2C3] text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">
+              ↗️ Mở file PDF ở tab mới
+            </a>
+          </div>
+        `;
       }
     }
 
-    function chuyenTrangPDF(soTrang) {
-      if (!blobPdfHienTai) return;
+    function capNhatNutTrang(soTrang) {
       const btnDe = document.getElementById("btn-xem-de");
       const btnDapAn = document.getElementById("btn-xem-dap-an");
       const inputTrang = document.getElementById("input-so-trang");
 
       if (inputTrang) inputTrang.value = soTrang;
 
-      // Đổi màu nút đang chọn để dễ nhận biết đang xem Đề hay Đáp án
       const activeClass = "px-3 py-1.5 rounded-lg text-xs md:text-sm font-semibold transition cursor-pointer bg-[#5EC6D6] text-white shadow-xs";
       const inactiveClass = "px-3 py-1.5 rounded-lg text-xs md:text-sm font-semibold transition cursor-pointer text-[#476070] hover:bg-white/70";
 
@@ -452,21 +509,21 @@
         btnDe.className = inactiveClass;
         btnDapAn.className = inactiveClass;
       }
+    }
 
-      const iframe = document.getElementById("pdf-viewer");
-      iframe.src = "about:blank";
-      setTimeout(() => {
-        iframe.src = `${blobPdfHienTai}#page=${soTrang}`;
-      }, 60);
+    function chuyenTrangPDF(soTrang) {
+      const trangHopLe = Math.max(1, Math.min(soTrang, tongSoTrangPdf));
+      capNhatNutTrang(trangHopLe);
+      const mucTieu = document.getElementById(`pdf-page-${trangHopLe}`);
+      if (mucTieu) {
+        mucTieu.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
 
     function dongModal() {
+      phienXemPdfId++;
       document.getElementById("pdf-modal").classList.add("hidden");
-      document.getElementById("pdf-viewer").src = "";
-      if (blobPdfHienTai) {
-        URL.revokeObjectURL(blobPdfHienTai);
-        blobPdfHienTai = "";
-      }
+      document.getElementById("pdf-container").innerHTML = "";
     }
 // 5. Gọi Trợ lý AI tìm đề
     async function hoiAI() {
