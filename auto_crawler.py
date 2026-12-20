@@ -11,19 +11,17 @@ from google import genai
 from google.genai import types
 from supabase import create_client
 
-# ================= CẤU HÌNH NGUỒN THAM KHẢO =================
-# Bạn dán link các trang chuyên mục đề Toán 12 muốn AI tự động quét mỗi 24h vào đây:
+# ================= CẤU HÌNH CỦA BẠN =================
+BUCKET_NAME = "pdf-de-thi"
+SO_BAI_MOI_TOI_DA_MOI_NGUON = 6
+
 DANH_SACH_NGUON = [
-    "https://toanmath.com/de-thi-thu-thpt-mon-toan",
+    "https://toanmath.com/de-thi-thu-mon-toan-thpt-quoc-gia",
     "https://toanmath.com/de-kiem-tra-toan-12",
     "https://toanmath.com/de-thi-hsg-toan-12",
     "https://toanmath.com/de-thi-danh-gia-nang-luc",
-    "https://toanmath.com/khao-sat-chat-luong-toan-12",
 ]
-
-SO_BAI_MOI_TOI_DA_MOI_NGUON = 6  # Quét 6 bài mới nhất mỗi trang/ngày để chạy nhanh & lịch sự với web nguồn
-BUCKET_NAME = "de-thi"            # Đổi thành "de_thi" nếu bucket Supabase của bạn dùng dấu gạch dưới
-# ============================================================
+# ====================================================
 
 SUPABASE_URL = os.environ["SUPABASE_URL"]
 SUPABASE_KEY = os.environ["SUPABASE_KEY"]
@@ -53,24 +51,48 @@ def lay_danh_sach_da_up():
     res = supabase.table("de_thi").select("file_url").execute()
     return [row.get("file_url", "") for row in (res.data or [])]
 
+def trich_xuat_file_tu_html(soup, base_url):
+    """Bắt cả link .pdf trực tiếp lẫn link/iframe Google Drive."""
+    ket_qua = []
+    ung_vien = []
+
+    for tag in soup.find_all(["a", "iframe", "embed"]):
+        link = tag.get("href") or tag.get("src")
+        if link:
+            ung_vien.append(urljoin(base_url, link))
+
+    for url in ung_vien:
+        if url.lower().split("?")[0].endswith(".pdf"):
+            ten_goc = os.path.basename(urlparse(url).path) or "de-toan-12.pdf"
+            ket_qua.append((url, chuan_hoa_ten_file(ten_goc)))
+            continue
+
+        m_drive = re.search(r"drive\.google\.com/(?:file/d/|open\?id=|uc\?.*id=)([a-zA-Z0-9_-]{15,})", url)
+        if m_drive:
+            file_id = m_drive.group(1)
+            dl_url = f"https://drive.google.com/uc?export=download&id={file_id}"
+            ket_qua.append((dl_url, f"gdrive-{file_id}.pdf"))
+
+    da_co = set()
+    ket_qua_sach = []
+    for item in ket_qua:
+        if item[1] not in da_co:
+            da_co.add(item[1])
+            ket_qua_sach.append(item)
+    return ket_qua_sach
+
 def tim_link_pdf_tu_nguon(url_nguon):
-    """Quét trang chuyên mục và các bài viết mới nhất bên trong để gom link tải file PDF."""
     ket_qua_pdf = []
     try:
         resp = session.get(url_nguon, timeout=20)
         resp.raise_for_status()
         soup = BeautifulSoup(resp.text, "html.parser")
 
-        # 1. Tìm link .pdf trực tiếp trên trang
-        for a in soup.find_all("a", href=True):
-            full_url = urljoin(url_nguon, a["href"])
-            if full_url.lower().split("?")[0].endswith(".pdf"):
-                ket_qua_pdf.append(full_url)
+        ket_qua_pdf.extend(trich_xuat_file_tu_html(soup, url_nguon))
 
-        # 2. Lấy link các bài viết chi tiết mới nhất trên trang chuyên mục
         domain = urlparse(url_nguon).netloc
         bai_viet_links = []
-        for a in soup.select("h2 a[href], h3 a[href], .entry-title a[href]"):
+        for a in soup.select("h2 a[href], h3 a[href], .entry-title a[href], article a[href]"):
             link = urljoin(url_nguon, a["href"])
             if urlparse(link).netloc == domain and link != url_nguon and link not in bai_viet_links:
                 bai_viet_links.append(link)
@@ -79,10 +101,9 @@ def tim_link_pdf_tu_nguon(url_nguon):
             try:
                 r_bai = session.get(link_bai, timeout=15)
                 s_bai = BeautifulSoup(r_bai.text, "html.parser")
-                for a in s_bai.find_all("a", href=True):
-                    pdf_url = urljoin(link_bai, a["href"])
-                    if pdf_url.lower().split("?")[0].endswith(".pdf") and pdf_url not in ket_qua_pdf:
-                        ket_qua_pdf.append(pdf_url)
+                for item in trich_xuat_file_tu_html(s_bai, link_bai):
+                    if all(item[1] != x[1] for x in ket_qua_pdf):
+                        ket_qua_pdf.append(item)
                 time.sleep(1)
             except Exception:
                 continue
@@ -90,28 +111,25 @@ def tim_link_pdf_tu_nguon(url_nguon):
     except Exception as e:
         print(f"⚠️ Lỗi khi quét nguồn {url_nguon}: {e}")
 
-    return list(dict.fromkeys(ket_qua_pdf))
+    return ket_qua_pdf
 
 def tai_file_pdf_tam(pdf_url):
-    """Tải PDF về thư mục tạm và kiểm tra đúng định dạng file PDF thật."""
     resp = session.get(pdf_url, timeout=30, stream=True)
     resp.raise_for_status()
     content = resp.content
     if not content.startswith(b"%PDF") or len(content) < 15_000:
-        return None  # Bỏ qua nếu link hỏng hoặc file quá nhỏ
+        return None
 
-    ten_goc = os.path.basename(urlparse(pdf_url).path) or "de-toan-12.pdf"
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".pdf")
     tmp.write(content)
     tmp.close()
-    return tmp.name, ten_goc
+    return tmp.name
 
 def kiem_dinh_va_phan_tich_ai(duong_dan_pdf, ten_file_goc):
-    """AI đóng vai trò giám khảo kiểm định chất lượng đề trước khi cho phép đăng."""
     file_ai = ai_client.files.upload(file=duong_dan_pdf)
     prompt = f"""
 Bạn là chuyên gia thẩm định đề thi Toán THPT theo Chương trình GDPT 2018.
-Hãy kiểm tra kỹ file PDF này (tên file: {ten_file_goc}) và trả về JSON theo đúng cấu trúc:
+Hãy kiểm tra kỹ file PDF này (mã file: {ten_file_goc}) và trả về JSON theo đúng cấu trúc:
 {{
   "dat_chuan": true,
   "ly_do_tu_choi": "",
@@ -122,10 +140,10 @@ Hãy kiểm tra kỹ file PDF này (tên file: {ten_file_goc}) và trả về JS
   "chuyen_de": ["Danh sách 2-4 chuyên đề Toán 12 nổi bật có trong đề, viết ngắn gọn có dấu"],
   "muc_do": "Chọn 1 trong 4 mức: Cơ bản, 7+, 8+, 9+",
   "trang_dap_an": 1,
-  "tom_tat": "Tóm tắt cấu trúc đề và điểm đáng chú ý trong 1-2 câu ngắn gọn"
+  "tom_tat": "Tóm tắt cấu trúc đề và điểm đáng chú ý trong 1-2 câu ngắn gọn, không dùng ký tự gạch chéo ngược LaTeX"
 }}
 
-QUY TẮC KIỂM ĐỊNH NGHIÊM NGẶT (nếu vi phạm bất kỳ điều nào, đặt "dat_chuan": false và ghi rõ lý do):
+QUY TẮC KIỂM ĐỊNH NGHIÊM NGẶT (nếu vi phạm, đặt "dat_chuan": false và ghi rõ lý do):
 1. Phải là đề thi/kiểm tra môn Toán lớp 12 (hoặc ĐGNL / V-SAT có phần Toán 12). Nếu là đề lớp 10, 11 hoặc chỉ là chuyên đề lý thuyết rời rạc -> false.
 2. Phải theo chương trình GDPT 2018 mới (nếu xuất hiện kiến thức chương trình cũ đã bỏ như Số phức -> false).
 3. Phải có Bảng đáp án hoặc Lời giải chi tiết đi kèm trong file ("trang_dap_an" là số trang bắt đầu đáp án). Nếu đề trống hoàn toàn không có đáp án -> false.
@@ -140,10 +158,13 @@ QUY TẮC KIỂM ĐỊNH NGHIÊM NGẶT (nếu vi phạm bất kỳ điều nào
         )
     )
     ai_client.files.delete(name=file_ai.name)
-    return json.loads(response.text)
+
+    raw_text = response.text.replace("```json", "").replace("```", "").strip()
+    raw_text = re.sub(r'\\(?!["\\/bfnrtu])', r'\\\\', raw_text)
+    return json.loads(raw_text)
 
 def chay_bot_24h():
-    print("🤖 Bắt đầu phiên quét & kiểm định đề thi tự động...")
+    print(f"🤖 Bắt đầu phiên quét đề tự động (Bucket đích: '{BUCKET_NAME}')...")
     danh_sach_url_cu = lay_danh_sach_da_up()
     print(f"📦 Kho hiện tại đang có {len(danh_sach_url_cu)} đề.\n")
 
@@ -153,26 +174,21 @@ def chay_bot_24h():
     for nguon in DANH_SACH_NGUON:
         print(f"🌐 Đang quét nguồn: {nguon}")
         ds_pdf = tim_link_pdf_tu_nguon(nguon)
-        print(f"   🔎 Tìm thấy {len(ds_pdf)} link PDF tiềm năng.")
+        print(f"   🔎 Tìm thấy {len(ds_pdf)} file PDF tiềm năng.")
 
-        for pdf_url in ds_pdf:
-            ten_goc = os.path.basename(urlparse(pdf_url).path)
-            ten_sach = chuan_hoa_ten_file(ten_goc)
-
-            # Bỏ qua ngay nếu file này đã có trong kho Supabase
-            if any(ten_sach in url for url in danh_sach_url_cu):
+        for pdf_url, ma_file in ds_pdf:
+            if any(ma_file in url for url in danh_sach_url_cu):
                 continue
 
-            print(f"   📥 Đang tải & kiểm định: {ten_goc}...")
+            print(f"   📥 Đang tải & kiểm định: {ma_file}...")
             duong_dan_tam = None
             try:
-                ket_qua_tai = tai_file_pdf_tam(pdf_url)
-                if not ket_qua_tai:
-                    print("      ⛔ Bỏ qua: Link không phải file PDF hợp lệ.")
+                duong_dan_tam = tai_file_pdf_tam(pdf_url)
+                if not duong_dan_tam:
+                    print("      ⛔ Bỏ qua: Link không tải được file PDF hợp lệ.")
                     continue
 
-                duong_dan_tam, _ = ket_qua_tai
-                ket_qua_ai = kiem_dinh_va_phan_tich_ai(duong_dan_tam, ten_goc)
+                ket_qua_ai = kiem_dinh_va_phan_tich_ai(duong_dan_tam, ma_file)
 
                 if not ket_qua_ai.get("dat_chuan"):
                     tong_tu_choi += 1
@@ -184,7 +200,7 @@ def chay_bot_24h():
                 if danh_muc not in DANH_MUC_HOP_LE:
                     danh_muc = "khao_sat_truong_so"
 
-                duong_dan_cloud = f"{danh_muc}/{ten_sach}"
+                duong_dan_cloud = f"{danh_muc}/{ma_file}"
                 with open(duong_dan_tam, "rb") as f:
                     supabase.storage.from_(BUCKET_NAME).upload(
                         path=duong_dan_cloud,
@@ -195,7 +211,7 @@ def chay_bot_24h():
                 public_url = supabase.storage.from_(BUCKET_NAME).get_public_url(duong_dan_cloud)
 
                 du_lieu_luu = {
-                    "ten_de": ket_qua_ai.get("ten_de", ten_goc),
+                    "ten_de": ket_qua_ai.get("ten_de", ma_file),
                     "danh_muc": danh_muc,
                     "nguon_ra_de": ket_qua_ai.get("nguon_ra_de", "Sưu tầm"),
                     "nam_hoc": ket_qua_ai.get("nam_hoc", "2026-2027"),
@@ -212,7 +228,7 @@ def chay_bot_24h():
                 time.sleep(3)
 
             except Exception as e:
-                print(f"      ❌ Lỗi xử lý {ten_goc}: {e}")
+                print(f"      ❌ Lỗi xử lý {ma_file}: {e}")
             finally:
                 if duong_dan_tam and os.path.exists(duong_dan_tam):
                     os.remove(duong_dan_tam)
