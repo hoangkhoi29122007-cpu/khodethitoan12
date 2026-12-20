@@ -1,0 +1,30 @@
+name: Tu dong quet va kiem dinh de Toan 12 moi 24h
+
+on:
+  schedule:
+    # Tự động chạy vào 02:00 sáng mỗi ngày theo giờ Việt Nam (19:00 UTC)
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+    # Cho phép bạn bấm nút chạy thủ công bất cứ lúc nào để kiểm tra
+
+jobs:
+  crawl-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lay code tu kho GitHub
+        uses: actions/checkout@v4
+
+      - name: Cai dat Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cai dat thu vien
+        run: pip install -r requirements.txt
+
+      - name: Chay robot quet de va AI kiem dinh
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python auto_crawler.py
