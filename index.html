@@ -410,7 +410,7 @@
     let phienXemPdfId = 0;
     let tongSoTrangPdf = 1;
 
-    async function moModal(de) {
+   async function moModal(de) {
       const phienHienTai = ++phienXemPdfId;
       linkPdfHienTai = (de.file_url || "").replace(/\?$/, "");
       trangDapAnHienTai = de.trang_dap_an || 1;
@@ -433,19 +433,19 @@
         document.getElementById("modal-tieu-de").innerText = `${de.ten_de} (${tongSoTrangPdf} trang)`;
         container.innerHTML = "";
 
-        // Tạo sẵn khung từng trang để nhảy trang ngay lập tức
         const danhSachCanvas = [];
         for (let i = 1; i <= tongSoTrangPdf; i++) {
           const wrapper = document.createElement("div");
           wrapper.id = `pdf-page-${i}`;
-          wrapper.className = "bg-white rounded-xl shadow-md border border-[#C6DAE6] overflow-hidden flex flex-col items-center";
+          // Thêm shrink-0 để giữ nguyên khổ trang A4, kéo cuộn dọc mượt mà
+          wrapper.className = "shrink-0 w-full max-w-[880px] bg-white rounded-xl shadow-md border border-[#C6DAE6] overflow-hidden flex flex-col items-center";
 
           const nhanTrang = document.createElement("div");
-          nhanTrang.className = "w-full bg-[#F4F9FC] border-b border-[#E1ECF2] px-3 py-1 text-[11px] font-semibold text-[#5B7382] flex justify-between";
-          nhanTrang.innerHTML = `<span>Trang ${i} / ${tongSoTrangPdf}</span><span>${i === trangDapAnHienTai && trangDapAnHienTai > 1 ? "✅ Bắt đầu phần Đáp án" : ""}</span>`;
+          nhanTrang.className = "w-full bg-[#F4F9FC] border-b border-[#E1ECF2] px-3 py-1.5 text-[11px] font-semibold text-[#5B7382] flex justify-between";
+          nhanTrang.innerHTML = `<span>Trang ${i} / ${tongSoTrangPdf}</span><span class="text-[#247B8C]">${i === trangDapAnHienTai && trangDapAnHienTai > 1 ? "✅ Bắt đầu phần Đáp án" : ""}</span>`;
 
           const canvas = document.createElement("canvas");
-          canvas.className = "block max-w-full";
+          canvas.className = "block w-full h-auto";
 
           wrapper.appendChild(nhanTrang);
           wrapper.appendChild(canvas);
@@ -455,8 +455,7 @@
 
         capNhatNutTrang(1);
 
-        // Vẽ từng trang rõ nét theo chiều rộng màn hình
-        const chieuRongKhung = Math.min(container.clientWidth - 28, 880);
+        const chieuRongKhung = Math.max(Math.min(container.clientWidth - 28, 880), 300);
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
         for (let i = 1; i <= tongSoTrangPdf; i++) {
@@ -469,8 +468,6 @@
           const canvas = danhSachCanvas[i - 1];
           canvas.width = viewport.width;
           canvas.height = viewport.height;
-          canvas.style.width = `${Math.floor(viewportGoc.width * tiLe)}px`;
-          canvas.style.height = `${Math.floor(viewportGoc.height * tiLe)}px`;
 
           await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
         }
