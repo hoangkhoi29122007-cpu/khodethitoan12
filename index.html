@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <head>
+<head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kho Đề Thi Toán 12 - Luyện Thi THPT & ĐGNL</title>
@@ -10,7 +10,7 @@
 </head>
 <body class="bg-[#F2F7FA] text-slate-800 min-h-screen flex flex-col">
 
- <!-- Header & Khung AI Mascot -->
+  <!-- Header & Khung AI Mascot -->
   <header class="bg-gradient-to-b from-[#EBF3F8] via-[#E2EEF5] to-[#D6E5EF] border-b border-[#C4D7E3] pt-5 pb-8 px-4">
     <div class="max-w-4xl mx-auto">
       
@@ -18,7 +18,6 @@
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div class="flex items-center gap-2.5">
           <span class="bg-[#5EC6D6] text-white font-bold px-2.5 py-1 rounded-lg shadow-sm text-sm">TOÁN 12</span>
-          
         </div>
         <div class="bg-white/80 backdrop-blur border border-[#BDD3E0] px-3.5 py-1.5 rounded-full text-xs sm:text-sm text-slate-700 shadow-xs">
           Kho hiện có: <span id="tong-so-de" class="font-bold text-[#2B8A9E]">...</span> đề
@@ -151,7 +150,8 @@
 
     </div>
   </header>
-<!-- Nội dung chính -->
+
+  <!-- Nội dung chính -->
   <main class="max-w-7xl mx-auto px-4 py-7 flex-1 w-full">
     
     <!-- 8 Tab Danh mục -->
@@ -256,6 +256,15 @@
             ⬇️ Tải PDF
           </a>
 
+          <!-- Nút Báo lỗi trong khung xem PDF -->
+          <button
+            onclick="moModalBaoLoi(deHienTaiDangXem)"
+            class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-xl text-xs md:text-sm font-semibold transition cursor-pointer"
+            title="Phản ánh đề mờ, sai trang đáp án hoặc lỗi file"
+          >
+            🚩 Báo lỗi
+          </button>
+
           <!-- Nút đóng -->
           <button
             onclick="dongModal()"
@@ -266,15 +275,90 @@
         </div>
       </div>
 
-    <!-- Khung hiển thị nội dung PDF sắc nét -->
+      <!-- Khung hiển thị nội dung PDF sắc nét -->
       <div id="pdf-container" class="relative flex-1 overflow-y-auto bg-[#DCE8F0] p-3 sm:p-6 flex flex-col items-center gap-4 scroll-smooth"></div>
+    </div>
+  </div>
+
+  <!-- Modal Báo Lỗi Đề Thi (Nằm trên cùng z-[60]) -->
+  <div id="bao-loi-modal" class="hidden fixed inset-0 bg-[#1B2A36]/70 backdrop-blur-xs z-[60] p-4 flex items-center justify-center">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border-2 border-[#B8D2E0] overflow-hidden">
+      <div class="bg-gradient-to-r from-[#FDF8EE] to-[#EBF4F9] px-5 py-3.5 border-b border-[#D2E2EC] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🚩</span>
+          <h3 class="font-bold text-slate-800 text-base">Báo lỗi đề thi</h3>
+        </div>
+        <button onclick="dongModalBaoLoi()" class="text-slate-400 hover:text-rose-500 font-bold text-lg px-1.5 cursor-pointer">✕</button>
+      </div>
+
+      <form onsubmit="guiBaoLoi(event)" class="p-5 space-y-4">
+        <div class="bg-[#F4F9FC] border border-[#D4E3EC] rounded-xl p-3">
+          <p class="text-[11px] font-semibold text-[#5B7382] uppercase tracking-wide mb-0.5">Đề đang phản ánh:</p>
+          <p id="bao-loi-ten-de" class="text-sm font-bold text-slate-800 line-clamp-2">Tên đề thi</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-2">Chọn vấn đề bạn gặp phải:</label>
+          <div class="space-y-2 text-sm">
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-[#DCE7EE] hover:bg-[#F8FBFD] cursor-pointer">
+              <input type="radio" name="loai_loi" value="Sai số trang đáp án" checked class="accent-[#5EC6D6] w-4 h-4" />
+              <span>📄 Sai số trang đáp án</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-[#DCE7EE] hover:bg-[#F8FBFD] cursor-pointer">
+              <input type="radio" name="loai_loi" value="Thiếu đáp án / lời giải" class="accent-[#5EC6D6] w-4 h-4" />
+              <span>❓ Thiếu đáp án hoặc lời giải chi tiết</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-[#DCE7EE] hover:bg-[#F8FBFD] cursor-pointer">
+              <input type="radio" name="loai_loi" value="File mờ / lỗi font / không mở được" class="accent-[#5EC6D6] w-4 h-4" />
+              <span>🔍 File scan mờ, lỗi font hoặc không tải được</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-[#DCE7EE] hover:bg-[#F8FBFD] cursor-pointer">
+              <input type="radio" name="loai_loi" value="Dính kiến thức chương trình cũ" class="accent-[#5EC6D6] w-4 h-4" />
+              <span>⚠️ Dính kiến thức cũ (Số phức, chương trình 2006...)</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-[#DCE7EE] hover:bg-[#F8FBFD] cursor-pointer">
+              <input type="radio" name="loai_loi" value="Lỗi khác" class="accent-[#5EC6D6] w-4 h-4" />
+              <span>💬 Lỗi khác</span>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="bao-loi-mo-ta" class="block text-xs font-bold text-slate-700 mb-1.5">Ghi chú thêm (không bắt buộc):</label>
+          <textarea
+            id="bao-loi-mo-ta"
+            rows="2"
+            placeholder="VD: Đáp án bắt đầu ở trang 6 chứ không phải trang 1..."
+            class="w-full px-3.5 py-2 rounded-xl border border-[#D4E3EC] focus:outline-none focus:border-[#5EC6D6] text-sm bg-[#F8FBFD] focus:bg-white"
+          ></textarea>
+        </div>
+
+        <div id="bao-loi-thong-bao" class="hidden text-xs font-medium rounded-xl p-3"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onclick="dongModalBaoLoi()"
+            class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+          >
+            Hủy
+          </button>
+          <button
+            type="submit"
+            id="btn-gui-bao-loi"
+            class="bg-[#5EC6D6] hover:bg-[#48B2C3] text-white font-bold px-5 py-2 rounded-xl text-sm shadow-xs transition cursor-pointer"
+          >
+            📨 Gửi báo lỗi
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
   <script>
     // ================= ĐIỀN 2 THÔNG TIN SUPABASE CỦA BẠN =================
     const SUPABASE_URL = "https://xtoqujsodrdxfkimlxac.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Gk4oopNprqoj4ISajekeTw_YIlzLGFR"; // Dán Publishable key vào đây
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Gk4oopNprqoj4ISajekeTw_YIlzLGFR";
     // ====================================================================
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -295,8 +379,10 @@
     let danhMucDangChon = "all";
     let linkPdfHienTai = "";
     let trangDapAnHienTai = 1;
+    let deHienTaiDangXem = null;
+    let deDangBaoLoi = null;
 
-   // 1. Tạo thanh 8 danh mục (Đồng bộ tông Xanh Ngọc - Băng)
+    // 1. Tạo thanh 8 danh mục (Đồng bộ tông Xanh Ngọc - Băng)
     function renderTabs() {
       const container = document.getElementById("danh-muc-tabs");
       container.innerHTML = Object.entries(DANH_MUC_MAP).map(([key, label]) => {
@@ -314,7 +400,7 @@
       locDeThi();
     }
 
-   // 2. Lấy dữ liệu từ Supabase
+    // 2. Lấy dữ liệu từ Supabase
     let kienThucSGK = "";
 
     async function taiKhoDe() {
@@ -333,12 +419,16 @@
       document.getElementById("tong-so-de").innerText = tatCaDe.length;
       locDeThi();
 
-      // Tải ngầm kiến thức SGK đã nạp để trợ lý AI tư vấn chuẩn chương trình
       const { data: sgkData } = await db.from("kien_thuc_sgk").select("ten_sach, noi_dung_tom_tat");
       if (sgkData && sgkData.length > 0) {
         kienThucSGK = sgkData.map(s => `=== ${s.ten_sach} ===\n${s.noi_dung_tom_tat}`).join("\n\n");
       }
     }
+
+    function timDeTheoId(id) {
+      return tatCaDe.find(d => String(d.id) === String(id));
+    }
+
     // 3. Lọc và hiển thị thẻ đề thi
     function locDeThi() {
       const tuKhoa = document.getElementById("search-input").value.toLowerCase().trim();
@@ -382,7 +472,7 @@
 
             <div class="pt-3.5 border-t border-[#EBF2F6] flex items-center gap-2">
               <button
-                onclick='moModal(${JSON.stringify(de).replace(/'/g, "'")})'
+                onclick="moModal(timDeTheoId('${de.id}'))"
                 class="flex-1 bg-[#5EC6D6] hover:bg-[#48B2C3] active:scale-[0.99] text-white text-sm font-semibold py-2.5 px-3 rounded-xl shadow-2xs transition cursor-pointer"
               >
                 👁️ Xem đề & Đáp án
@@ -391,18 +481,25 @@
                 href="${de.file_url}"
                 target="_blank"
                 download
-                class="bg-[#FDF8EE] hover:bg-[#F5EAD4] text-[#7A6343] border border-[#E2CFAF] text-sm font-medium py-2.5 px-3.5 rounded-xl transition"
+                class="bg-[#FDF8EE] hover:bg-[#F5EAD4] text-[#7A6343] border border-[#E2CFAF] text-sm font-medium py-2.5 px-3 rounded-xl transition"
                 title="Tải file PDF"
               >
                 ⬇️
               </a>
+              <button
+                onclick="moModalBaoLoi(timDeTheoId('${de.id}'))"
+                class="bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-sm font-medium py-2.5 px-3 rounded-xl transition cursor-pointer"
+                title="Báo lỗi đề thi này"
+              >
+                🚩
+              </button>
             </div>
           </div>
         `;
       }).join("");
     }
 
-   // 4. Điều khiển Modal xem PDF & Nhảy trang đáp án (Dùng PDF.js chống chặn 100%)
+    // 4. Điều khiển Modal xem PDF & Nhảy trang đáp án (Dùng PDF.js chống chặn 100%)
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
@@ -410,7 +507,9 @@
     let phienXemPdfId = 0;
     let tongSoTrangPdf = 1;
 
-   async function moModal(de) {
+    async function moModal(de) {
+      if (!de) return;
+      deHienTaiDangXem = de;
       const phienHienTai = ++phienXemPdfId;
       linkPdfHienTai = (de.file_url || "").replace(/\?$/, "");
       trangDapAnHienTai = de.trang_dap_an || 1;
@@ -437,7 +536,6 @@
         for (let i = 1; i <= tongSoTrangPdf; i++) {
           const wrapper = document.createElement("div");
           wrapper.id = `pdf-page-${i}`;
-          // Thêm shrink-0 để giữ nguyên khổ trang A4, kéo cuộn dọc mượt mà
           wrapper.className = "shrink-0 w-full max-w-[880px] bg-white rounded-xl shadow-md border border-[#C6DAE6] overflow-hidden flex flex-col items-center";
 
           const nhanTrang = document.createElement("div");
@@ -478,9 +576,14 @@
           <div class="my-auto bg-white p-6 rounded-2xl border border-[#CFE0EA] text-center max-w-md shadow-sm">
             <p class="text-slate-700 font-semibold mb-2">Không thể hiển thị trực tiếp file này trong khung xem.</p>
             <p class="text-xs text-slate-500 mb-4">${err.message || "File có định dạng đặc biệt"}</p>
-            <a href="${linkPdfHienTai}" target="_blank" class="inline-block bg-[#5EC6D6] hover:bg-[#48B2C3] text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">
-              ↗️ Mở file PDF ở tab mới
-            </a>
+            <div class="flex flex-wrap justify-center gap-2">
+              <a href="${linkPdfHienTai}" target="_blank" class="inline-block bg-[#5EC6D6] hover:bg-[#48B2C3] text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">
+                ↗️ Mở file PDF ở tab mới
+              </a>
+              <button onclick="moModalBaoLoi(deHienTaiDangXem)" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold px-4 py-2.5 rounded-xl text-sm transition cursor-pointer">
+                🚩 Báo lỗi file này
+              </button>
+            </div>
           </div>
         `;
       }
@@ -519,10 +622,78 @@
 
     function dongModal() {
       phienXemPdfId++;
+      deHienTaiDangXem = null;
       document.getElementById("pdf-modal").classList.add("hidden");
       document.getElementById("pdf-container").innerHTML = "";
     }
-// 5. Gọi Trợ lý AI tìm đề
+
+    // 5. Điều khiển Modal Báo Lỗi Đề Thi
+    function moModalBaoLoi(de) {
+      if (!de) return;
+      deDangBaoLoi = de;
+      document.getElementById("bao-loi-ten-de").innerText = de.ten_de || "Đề thi chưa đặt tên";
+      document.getElementById("bao-loi-mo-ta").value = "";
+      
+      const boxThongBao = document.getElementById("bao-loi-thong-bao");
+      boxThongBao.classList.add("hidden");
+      boxThongBao.innerText = "";
+
+      const radios = document.querySelectorAll('input[name="loai_loi"]');
+      if (radios.length > 0) radios[0].checked = true;
+
+      const btnGui = document.getElementById("btn-gui-bao-loi");
+      btnGui.disabled = false;
+      btnGui.innerText = "📨 Gửi báo lỗi";
+
+      document.getElementById("bao-loi-modal").classList.remove("hidden");
+    }
+
+    function dongModalBaoLoi() {
+      deDangBaoLoi = null;
+      document.getElementById("bao-loi-modal").classList.add("hidden");
+    }
+
+    async function guiBaoLoi(event) {
+      event.preventDefault();
+      if (!deDangBaoLoi) return;
+
+      const loaiLoiEl = document.querySelector('input[name="loai_loi"]:checked');
+      const loaiLoi = loaiLoiEl ? loaiLoiEl.value : "Lỗi khác";
+      const moTa = document.getElementById("bao-loi-mo-ta").value.trim();
+      const btnGui = document.getElementById("btn-gui-bao-loi");
+      const boxThongBao = document.getElementById("bao-loi-thong-bao");
+
+      btnGui.disabled = true;
+      btnGui.innerText = "⏳ Đang gửi...";
+      boxThongBao.classList.add("hidden");
+
+      const { error } = await db.from("bao_loi").insert([{
+        de_thi_id: String(deDangBaoLoi.id),
+        ten_de: deDangBaoLoi.ten_de,
+        loai_loi: loaiLoi,
+        mo_ta: moTa
+      }]);
+
+      if (error) {
+        boxThongBao.className = "text-xs font-medium rounded-xl p-3 bg-rose-50 text-rose-700 border border-rose-200";
+        boxThongBao.innerText = `❌ Chưa gửi được phản ánh: ${error.message}`;
+        boxThongBao.classList.remove("hidden");
+        btnGui.disabled = false;
+        btnGui.innerText = "📨 Gửi báo lỗi";
+        return;
+      }
+
+      boxThongBao.className = "text-xs font-medium rounded-xl p-3 bg-emerald-50 text-emerald-700 border border-emerald-200";
+      boxThongBao.innerText = "✅ Cảm ơn bạn! Báo lỗi đã được gửi tới quản trị viên để kiểm tra và cập nhật.";
+      boxThongBao.classList.remove("hidden");
+      btnGui.innerText = "✓ Đã gửi";
+
+      setTimeout(() => {
+        dongModalBaoLoi();
+      }, 1500);
+    }
+
+    // 6. Gọi Trợ lý AI tìm đề
     async function hoiAI() {
       const input = document.getElementById("ai-input");
       const btn = document.getElementById("btn-hoi-ai");
@@ -572,7 +743,7 @@
           ? `<div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               ${deGoiY.map(de => `
                 <button
-                  onclick='moModal(${JSON.stringify(de).replace(/'/g, "'")})'
+                  onclick="moModal(timDeTheoId('${de.id}'))"
                   class="text-left p-3 rounded-xl bg-[#F4F9FC] hover:bg-[#E4F4F8] border border-[#CBE0EC] transition cursor-pointer"
                 >
                   <div class="text-[11px] font-bold text-[#247B8C] mb-1">${DANH_MUC_MAP[de.danh_muc] || de.danh_muc} • ${de.muc_do || "Chuẩn"}</div>
@@ -596,6 +767,7 @@
         btn.innerText = "✨ Tìm đề";
       }
     }
+
     renderTabs();
     taiKhoDe();
   </script>
