@@ -13,13 +13,12 @@ from supabase import create_client
 
 # ================= CẤU HÌNH CỦA BẠN =================
 BUCKET_NAME = "pdf-de-thi"
-SO_BAI_MOI_TOI_DA_MOI_NGUON = 10
+SO_BAI_MOI_TOI_DA = 12  # Số bài mới nhất kiểm tra mỗi lần chạy
 
+# Dùng luồng RSS chính thức để luôn lấy đúng bài mới đăng, không lo bị chặn giao diện
 DANH_SACH_NGUON = [
+    "https://toanmath.com/feed",
     "https://toanmath.com/",
-    "https://toanmath.com/de-thi-thu-thpt-mon-toan",
-    "https://toanmath.com/de-kiem-tra-toan-12",
-    "https://toanmath.com/de-thi-hsg-toan-12",
 ]
 # ====================================================
 
@@ -33,6 +32,7 @@ ai_client = genai.Client(api_key=GEMINI_API_KEY)
 session = requests.Session()
 session.headers.update({
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7"
 })
 
@@ -54,15 +54,20 @@ def lay_danh_sach_da_up():
     res = supabase.table("de_thi").select("file_url").execute()
     return [row.get("file_url", "") for row in (res.data or [])]
 
-def trich_xuat_file_tu_html(soup, base_url):
-    """Bắt cả link .pdf trực tiếp lẫn link/iframe Google Drive (dùng link tải thẳng mới của Drive)."""
+def trich_xuat_file_tu_html(html_text, base_url):
+    """Tìm cả link .pdf trực tiếp lẫn ID Google Drive ẩn trong thẻ a, iframe hoặc mã nguồn."""
     ket_qua = []
+    soup = BeautifulSoup(html_text, "html.parser")
     ung_vien = []
 
     for tag in soup.find_all(["a", "iframe", "embed"]):
         link = tag.get("href") or tag.get("src")
         if link:
             ung_vien.append(urljoin(base_url, link))
+
+    # Quét thêm toàn bộ link Google Drive nằm trong mã nguồn trang
+    for drive_url in re.findall(r"https?://drive\.google\.com/[^\s\"'<>]+", html_text):
+        ung_vien.append(drive_url)
 
     for url in ung_vien:
         if url.lower().split("?")[0].endswith(".pdf"):
@@ -87,33 +92,34 @@ def trich_xuat_file_tu_html(soup, base_url):
 def tim_link_pdf_tu_nguon(url_nguon):
     ket_qua_pdf = []
     try:
-        resp = session.get(url_nguon, timeout=20)
+        resp = session.get(url_nguon, timeout=25)
+        print(f"   📡 Trạng thái truy cập: HTTP {resp.status_code}")
         resp.raise_for_status()
-        soup = BeautifulSoup(resp.text, "html.parser")
 
-        ket_qua_pdf.extend(trich_xuat_file_tu_html(soup, url_nguon))
-
-        domain = urlparse(url_nguon).netloc
         bai_viet_links = []
-        for a in soup.select("h2 a[href], h3 a[href], .entry-title a[href], article a[href]"):
-            link = urljoin(url_nguon, a["href"])
-            if urlparse(link).netloc != domain or link == url_nguon or link in bai_viet_links:
-                continue
-            # Nếu quét từ trang chủ thì lọc bài có từ khóa liên quan Toán 12 / THPT
-            if url_nguon.rstrip("/") == f"https://{domain}":
-                if not any(kw in link.lower() for kw in TU_KHOA_TOAN_12):
-                    continue
-            bai_viet_links.append(link)
+        # Nếu là luồng RSS (/feed) -> bóc tách trực tiếp các thẻ <item><link>
+        if url_nguon.endswith("/feed"):
+            for link in re.findall(r"<item>.*?<link>(https?://[^<\s]+)</link>", resp.text, re.DOTALL):
+                if any(kw in link.lower() for kw in TU_KHOA_TOAN_12) and link not in bai_viet_links:
+                    bai_viet_links.append(link)
+        else:
+            soup = BeautifulSoup(resp.text, "html.parser")
+            domain = urlparse(url_nguon).netloc
+            for a in soup.find_all("a", href=True):
+                link = urljoin(url_nguon, a["href"])
+                if urlparse(link).netloc == domain and link != url_nguon and link not in bai_viet_links:
+                    if any(kw in link.lower() for kw in TU_KHOA_TOAN_12):
+                        bai_viet_links.append(link)
 
-        print(f"   📄 Đã lọc được {len(bai_viet_links[:SO_BAI_MOI_TOI_DA_MOI_NGUON])} bài viết mới để kiểm tra.")
+        print(f"   📰 Lọc được {len(bai_viet_links[:SO_BAI_MOI_TOI_DA])} bài viết Toán 12 mới nhất.")
 
-        for link_bai in bai_viet_links[:SO_BAI_MOI_TOI_DA_MOI_NGUON]:
+        for link_bai in bai_viet_links[:SO_BAI_MOI_TOI_DA]:
             try:
-                r_bai = session.get(link_bai, timeout=15)
-                s_bai = BeautifulSoup(r_bai.text, "html.parser")
-                for item in trich_xuat_file_tu_html(s_bai, link_bai):
-                    if all(item[1] != x[1] for x in ket_qua_pdf):
-                        ket_qua_pdf.append(item)
+                r_bai = session.get(link_bai, timeout=20)
+                if r_bai.status_code == 200:
+                    for item in trich_xuat_file_tu_html(r_bai.text, link_bai):
+                        if all(item[1] != x[1] for x in ket_qua_pdf):
+                            ket_qua_pdf.append(item)
                 time.sleep(1)
             except Exception:
                 continue
