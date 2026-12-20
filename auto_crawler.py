@@ -12,7 +12,7 @@ from google.genai import types
 from supabase import create_client
 
 # ================= CẤU HÌNH CỦA BẠN =================
-DEFAULT_BUCKET = "pdf-de-thi"
+BUCKET_NAME = "pdf-de-thi"
 SO_BAI_MOI_TOI_DA_MOI_NGUON = 6
 
 DANH_SACH_NGUON = [
