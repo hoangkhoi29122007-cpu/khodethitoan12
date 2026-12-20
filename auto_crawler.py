@@ -12,13 +12,15 @@ from google.genai import types
 from supabase import create_client
 
 # ================= CẤU HÌNH CỦA BẠN =================
-BUCKET_NAME = "pdf-de-thi"
-SO_BAI_MOI_TOI_DA = 12  # Số bài mới nhất kiểm tra mỗi lần chạy
+DEFAULT_BUCKET = "pdf-de-thi"
+SO_BAI_MOI_TOI_DA_MOI_NGUON = 6
 
-# Dùng luồng RSS chính thức để luôn lấy đúng bài mới đăng, không lo bị chặn giao diện
 DANH_SACH_NGUON = [
-    "https://toanmath.com/feed",
-    "https://toanmath.com/",
+    "https://toanmath.com/de-thi-thu-thpt-mon-toan",
+    "https://toanmath.com/de-kiem-tra-toan-12",
+    "https://toanmath.com/de-thi-hsg-toan-12",
+    "https://toanmath.com/de-thi-danh-gia-nang-luc",
+    "https://toanmath.com/khao-sat-chat-luong-toan-12",
 ]
 # ====================================================
 
@@ -32,7 +34,6 @@ ai_client = genai.Client(api_key=GEMINI_API_KEY)
 session = requests.Session()
 session.headers.update({
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7"
 })
 
@@ -40,8 +41,6 @@ DANH_MUC_HOP_LE = {
     "giua_ky_1", "cuoi_ky_1", "giua_ky_2", "cuoi_ky_2",
     "khao_sat_truong_so", "hoc_sinh_gioi", "danh_gia_nang_luc", "vsat"
 }
-
-TU_KHOA_TOAN_12 = ("toan-12", "toan-thpt", "thpt-mon-toan", "danh-gia-nang-luc", "vsat", "v-sat", "tot-nghiep-thpt")
 
 def chuan_hoa_ten_file(ten_file):
     ten_khong_duoi, duoi = os.path.splitext(ten_file)
@@ -54,8 +53,15 @@ def lay_danh_sach_da_up():
     res = supabase.table("de_thi").select("file_url").execute()
     return [row.get("file_url", "") for row in (res.data or [])]
 
+def xac_dinh_ten_bucket(danh_sach_url_cu):
+    """Tự động lấy đúng tên Bucket từ các đề đang hoạt động trên Supabase."""
+    for url in danh_sach_url_cu:
+        m = re.search(r"/storage/v1/object/public/([^/]+)/", url)
+        if m:
+            return m.group(1)
+    return DEFAULT_BUCKET
+
 def trich_xuat_file_tu_html(html_text, base_url):
-    """Tìm cả link .pdf trực tiếp lẫn ID Google Drive ẩn trong thẻ a, iframe hoặc mã nguồn."""
     ket_qua = []
     soup = BeautifulSoup(html_text, "html.parser")
     ung_vien = []
@@ -65,7 +71,6 @@ def trich_xuat_file_tu_html(html_text, base_url):
         if link:
             ung_vien.append(urljoin(base_url, link))
 
-    # Quét thêm toàn bộ link Google Drive nằm trong mã nguồn trang
     for drive_url in re.findall(r"https?://drive\.google\.com/[^\s\"'<>]+", html_text):
         ung_vien.append(drive_url)
 
@@ -92,30 +97,22 @@ def trich_xuat_file_tu_html(html_text, base_url):
 def tim_link_pdf_tu_nguon(url_nguon):
     ket_qua_pdf = []
     try:
-        resp = session.get(url_nguon, timeout=25)
-        print(f"   📡 Trạng thái truy cập: HTTP {resp.status_code}")
+        resp = session.get(url_nguon, timeout=20)
         resp.raise_for_status()
+        soup = BeautifulSoup(resp.text, "html.parser")
 
+        ket_qua_pdf.extend(trich_xuat_file_tu_html(resp.text, url_nguon))
+
+        domain = urlparse(url_nguon).netloc
         bai_viet_links = []
-        # Nếu là luồng RSS (/feed) -> bóc tách trực tiếp các thẻ <item><link>
-        if url_nguon.endswith("/feed"):
-            for link in re.findall(r"<item>.*?<link>(https?://[^<\s]+)</link>", resp.text, re.DOTALL):
-                if any(kw in link.lower() for kw in TU_KHOA_TOAN_12) and link not in bai_viet_links:
-                    bai_viet_links.append(link)
-        else:
-            soup = BeautifulSoup(resp.text, "html.parser")
-            domain = urlparse(url_nguon).netloc
-            for a in soup.find_all("a", href=True):
-                link = urljoin(url_nguon, a["href"])
-                if urlparse(link).netloc == domain and link != url_nguon and link not in bai_viet_links:
-                    if any(kw in link.lower() for kw in TU_KHOA_TOAN_12):
-                        bai_viet_links.append(link)
+        for a in soup.select("h2 a[href], h3 a[href], .entry-title a[href], article a[href]"):
+            link = urljoin(url_nguon, a["href"])
+            if urlparse(link).netloc == domain and link != url_nguon and link not in bai_viet_links:
+                bai_viet_links.append(link)
 
-        print(f"   📰 Lọc được {len(bai_viet_links[:SO_BAI_MOI_TOI_DA])} bài viết Toán 12 mới nhất.")
-
-        for link_bai in bai_viet_links[:SO_BAI_MOI_TOI_DA]:
+        for link_bai in bai_viet_links[:SO_BAI_MOI_TOI_DA_MOI_NGUON]:
             try:
-                r_bai = session.get(link_bai, timeout=20)
+                r_bai = session.get(link_bai, timeout=15)
                 if r_bai.status_code == 200:
                     for item in trich_xuat_file_tu_html(r_bai.text, link_bai):
                         if all(item[1] != x[1] for x in ket_qua_pdf):
@@ -180,8 +177,9 @@ QUY TẮC KIỂM ĐỊNH NGHIÊM NGẶT (nếu vi phạm, đặt "dat_chuan": fa
     return json.loads(raw_text)
 
 def chay_bot_24h():
-    print(f"🤖 Bắt đầu phiên quét đề tự động (Bucket đích: '{BUCKET_NAME}')...")
     danh_sach_url_cu = lay_danh_sach_da_up()
+    bucket_name = xac_dinh_ten_bucket(danh_sach_url_cu)
+    print(f"🤖 Bắt đầu phiên quét đề tự động (Bucket đích: '{bucket_name}')...")
     print(f"📦 Kho hiện tại đang có {len(danh_sach_url_cu)} đề.\n")
 
     tong_them_moi = 0
@@ -190,7 +188,7 @@ def chay_bot_24h():
     for nguon in DANH_SACH_NGUON:
         print(f"🌐 Đang quét nguồn: {nguon}")
         ds_pdf = tim_link_pdf_tu_nguon(nguon)
-        print(f"   🔎 Tìm thấy {len(ds_pdf)} file PDF tiềm năng.")
+        print(f"   🔎 Tìm thấy {len(ds_pdf)} link PDF tiềm năng.")
 
         for pdf_url, ma_file in ds_pdf:
             if any(ma_file in url for url in danh_sach_url_cu):
@@ -218,13 +216,13 @@ def chay_bot_24h():
 
                 duong_dan_cloud = f"{danh_muc}/{ma_file}"
                 with open(duong_dan_tam, "rb") as f:
-                    supabase.storage.from_(BUCKET_NAME).upload(
+                    supabase.storage.from_(bucket_name).upload(
                         path=duong_dan_cloud,
                         file=f,
                         file_options={"content-type": "application/pdf", "upsert": "true"}
                     )
 
-                public_url = supabase.storage.from_(BUCKET_NAME).get_public_url(duong_dan_cloud)
+                public_url = supabase.storage.from_(bucket_name).get_public_url(duong_dan_cloud)
 
                 du_lieu_luu = {
                     "ten_de": ket_qua_ai.get("ten_de", ma_file),
