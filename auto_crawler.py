@@ -13,13 +13,13 @@ from supabase import create_client
 
 # ================= CẤU HÌNH CỦA BẠN =================
 BUCKET_NAME = "pdf-de-thi"
-SO_BAI_MOI_TOI_DA_MOI_NGUON = 6
+SO_BAI_MOI_TOI_DA_MOI_NGUON = 10
 
 DANH_SACH_NGUON = [
-    "https://toanmath.com/de-thi-thu-mon-toan-thpt-quoc-gia",
+    "https://toanmath.com/",
+    "https://toanmath.com/de-thi-thu-thpt-mon-toan",
     "https://toanmath.com/de-kiem-tra-toan-12",
     "https://toanmath.com/de-thi-hsg-toan-12",
-    "https://toanmath.com/de-thi-danh-gia-nang-luc",
 ]
 # ====================================================
 
@@ -32,13 +32,16 @@ ai_client = genai.Client(api_key=GEMINI_API_KEY)
 
 session = requests.Session()
 session.headers.update({
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept-Language": "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7"
 })
 
 DANH_MUC_HOP_LE = {
     "giua_ky_1", "cuoi_ky_1", "giua_ky_2", "cuoi_ky_2",
     "khao_sat_truong_so", "hoc_sinh_gioi", "danh_gia_nang_luc", "vsat"
 }
+
+TU_KHOA_TOAN_12 = ("toan-12", "toan-thpt", "thpt-mon-toan", "danh-gia-nang-luc", "vsat", "v-sat", "tot-nghiep-thpt")
 
 def chuan_hoa_ten_file(ten_file):
     ten_khong_duoi, duoi = os.path.splitext(ten_file)
@@ -52,7 +55,7 @@ def lay_danh_sach_da_up():
     return [row.get("file_url", "") for row in (res.data or [])]
 
 def trich_xuat_file_tu_html(soup, base_url):
-    """Bắt cả link .pdf trực tiếp lẫn link/iframe Google Drive."""
+    """Bắt cả link .pdf trực tiếp lẫn link/iframe Google Drive (dùng link tải thẳng mới của Drive)."""
     ket_qua = []
     ung_vien = []
 
@@ -70,7 +73,7 @@ def trich_xuat_file_tu_html(soup, base_url):
         m_drive = re.search(r"drive\.google\.com/(?:file/d/|open\?id=|uc\?.*id=)([a-zA-Z0-9_-]{15,})", url)
         if m_drive:
             file_id = m_drive.group(1)
-            dl_url = f"https://drive.google.com/uc?export=download&id={file_id}"
+            dl_url = f"https://drive.usercontent.google.com/download?id={file_id}&export=download&confirm=t"
             ket_qua.append((dl_url, f"gdrive-{file_id}.pdf"))
 
     da_co = set()
@@ -94,8 +97,15 @@ def tim_link_pdf_tu_nguon(url_nguon):
         bai_viet_links = []
         for a in soup.select("h2 a[href], h3 a[href], .entry-title a[href], article a[href]"):
             link = urljoin(url_nguon, a["href"])
-            if urlparse(link).netloc == domain and link != url_nguon and link not in bai_viet_links:
-                bai_viet_links.append(link)
+            if urlparse(link).netloc != domain or link == url_nguon or link in bai_viet_links:
+                continue
+            # Nếu quét từ trang chủ thì lọc bài có từ khóa liên quan Toán 12 / THPT
+            if url_nguon.rstrip("/") == f"https://{domain}":
+                if not any(kw in link.lower() for kw in TU_KHOA_TOAN_12):
+                    continue
+            bai_viet_links.append(link)
+
+        print(f"   📄 Đã lọc được {len(bai_viet_links[:SO_BAI_MOI_TOI_DA_MOI_NGUON])} bài viết mới để kiểm tra.")
 
         for link_bai in bai_viet_links[:SO_BAI_MOI_TOI_DA_MOI_NGUON]:
             try:
@@ -114,7 +124,7 @@ def tim_link_pdf_tu_nguon(url_nguon):
     return ket_qua_pdf
 
 def tai_file_pdf_tam(pdf_url):
-    resp = session.get(pdf_url, timeout=30, stream=True)
+    resp = session.get(pdf_url, timeout=35, stream=True)
     resp.raise_for_status()
     content = resp.content
     if not content.startswith(b"%PDF") or len(content) < 15_000:
