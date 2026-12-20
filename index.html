@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi">
-<head>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kho Đề Thi Toán 12 - Luyện Thi THPT & ĐGNL</title>
@@ -265,10 +266,8 @@
         </div>
       </div>
 
-      <!-- Khung hiển thị nội dung PDF -->
-      <div class="relative flex-1 bg-[#E5EFF5]">
-        <iframe id="pdf-viewer" src="" class="w-full h-full border-0"></iframe>
-      </div>
+    <!-- Khung hiển thị nội dung PDF sắc nét -->
+      <div id="pdf-container" class="relative flex-1 overflow-y-auto bg-[#DCE8F0] p-3 sm:p-6 flex flex-col items-center gap-4 scroll-smooth"></div>
     </div>
   </div>
 
