@@ -22,6 +22,11 @@ DANH_SACH_NGUON = [
     "https://toanmath.com/de-thi-danh-gia-nang-luc",
     "https://toanmath.com/khao-sat-chat-luong-toan-12",
     "https://tailieuonthi.edu.vn/de-thi-thu-thpt/de-thi-thu-thpt-mon-toan/",
+    "https://toanmath.com/de-thi-hk1-toan-12",
+    "https://toanmath.com/de-thi-giua-hk1-toan-12",
+    "https://toanmath.com/de-thi-giua-hk2-toan-12",
+    "https://toanmath.com/de-thi-hk2-toan-12",
+    
 ]
 # ====================================================
 
