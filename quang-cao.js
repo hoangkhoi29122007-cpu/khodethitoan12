@@ -5,7 +5,7 @@
   `;
 
   // ================= 2. TÙY CHỈNH TẦN SUẤT CHO WEB SẠCH SẼ =================
-  const KHOANG_CACH_HIEN_PHUT = 20; // Tối thiểu 20 phút mới hiện lại 1 lần
+  const KHOANG_CACH_HIEN_PHUT = 4; // Tối thiểu 20 phút mới hiện lại 1 lần
   const TRE_LUC_MO_TRANG_GIAY = 12; // Đợi 12 giây sau khi vào web mới hiện
   // =========================================================================
 
